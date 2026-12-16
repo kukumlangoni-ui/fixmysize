@@ -58,6 +58,14 @@ lp.save(os.path.join(OUT, "transparent-large.png"), "PNG")
 sm = Image.new("RGB", (120, 120), (120, 180, 240))
 sm.save(os.path.join(OUT, "small.jpg"), "JPEG", quality=80)
 
+# WebP and a synthetic ink sample for format and signature regressions.
+sm.save(os.path.join(OUT, "small.webp"), "WEBP", quality=80)
+sig = Image.new("RGB", (900, 420), "white")
+ink = ImageDraw.Draw(sig)
+ink.line([(150, 270), (210, 105), (255, 265), (315, 145), (350, 260),
+          (390, 190), (485, 255), (545, 135), (575, 265), (745, 210)], fill="black", width=8)
+sig.save(os.path.join(OUT, "signature.png"), "PNG")
+
 # Truncated file: valid JPEG header, missing body
 with open(os.path.join(OUT, "big-photo.jpg"), "rb") as f:
     head = f.read(4096)

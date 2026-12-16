@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AdSlot, CookieBanner, Footer, Header, PageHeading, btnGhost, btnPrimary } from '../components/Layout'
 import { DropFile } from '../components/DropFile'
-import { downloadBlob, formatBytes, renderImage, type EngineResult, type FitMode } from '../lib/image-engine'
+import { downloadBlob, formatFileSize, kbDecimal, renderImage, type EngineResult, type FitMode } from '../lib/image-engine'
 import { mmToPx } from '../lib/pdf'
 
 const WIDTH_MM = 35
@@ -40,7 +40,7 @@ export default function PassportTool() {
       offsetX: offsetX / 100,
       offsetY: offsetY / 100,
       format: 'image/jpeg',
-      maxBytes: maxKB > 0 ? maxKB * 1024 : undefined,
+      maxBytes: maxKB > 0 ? kbDecimal(maxKB) : undefined,
       dpi,
     })
       .then((r) => {
@@ -146,7 +146,7 @@ export default function PassportTool() {
               {result && !error && (
                 <div className="text-xs text-gray-600">
                   Output: <span className="font-semibold">{result.width} × {result.height} px</span> ·{' '}
-                  <span className="font-semibold text-[#ed7120]">{formatBytes(result.bytes)}</span>
+                  <span className="font-semibold text-[#ed7120]">{formatFileSize(result.bytes)}</span>
                 </div>
               )}
             </div>

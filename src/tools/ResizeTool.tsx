@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AdSlot, CookieBanner, Footer, Header, PageHeading, btnGhost, btnPrimary } from '../components/Layout'
 import { DropFile } from '../components/DropFile'
-import { downloadBlob, formatBytes, renderImage, type EngineResult, type FitMode, type OutFormat } from '../lib/image-engine'
+import { downloadBlob, formatFileSize, kbDecimal, renderImage, type EngineResult, type FitMode, type OutFormat } from '../lib/image-engine'
 
 export type PresetKind = 'generic' | '600' | '200x230' | '1080x1350'
 
@@ -52,7 +52,7 @@ export default function ResizeTool({
       fit,
       background,
       format,
-      maxBytes: maxKB > 0 ? maxKB * 1024 : undefined,
+      maxBytes: maxKB > 0 ? kbDecimal(maxKB) : undefined,
     })
       .then((r) => {
         if (cancelled) return
@@ -172,7 +172,7 @@ export default function ResizeTool({
                     <img src={result.url} alt="Resized output" className="w-full max-h-56 object-contain bg-white rounded border border-[#E5E7EB]" />
                     <div className="mt-2 text-xs text-gray-600 space-y-0.5">
                       <div>Dimensions: <span className="font-semibold text-[#0F172A]">{result.width} × {result.height} px</span></div>
-                      <div>Size: <span className="font-semibold text-[#ed7120]">{formatBytes(result.bytes)}</span></div>
+                      <div>Size: <span className="font-semibold text-[#ed7120]">{formatFileSize(result.bytes)}</span></div>
                     </div>
                   </>
                 ) : (

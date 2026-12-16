@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AdSlot, CookieBanner, Footer, Header, PageHeading, btnGhost, btnPrimary } from '../components/Layout'
 import { DropFile } from '../components/DropFile'
-import { decodeImage, downloadBlob, encodeCanvas, formatBytes } from '../lib/image-engine'
+import { decodeImage, downloadBlob, encodeCanvas, formatFileSize } from '../lib/image-engine'
 import { jpegToPdf, mmToPx, mmToPt } from '../lib/pdf'
 
 interface Paper {
@@ -193,7 +193,7 @@ export default function PrintSheetTool() {
                   <>
                     <img src={result.previewUrl} alt="Print sheet preview" className="w-full rounded border border-[#E5E7EB] bg-white" />
                     <div className="mt-2 text-xs text-gray-600">
-                      {result.count} photo{result.count === 1 ? '' : 's'} · sheet {result.sheetWpx} × {result.sheetHpx} px · PDF {formatBytes(result.pdfBytes)}
+                      {result.count} photo{result.count === 1 ? '' : 's'} · sheet {result.sheetWpx} × {result.sheetHpx} px · PDF {formatFileSize(result.pdfBytes)}
                     </div>
                   </>
                 ) : (

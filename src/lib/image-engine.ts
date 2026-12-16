@@ -320,8 +320,10 @@ export async function compressToTarget(file: Blob, targetBytes: number): Promise
 export const kbBinary = (kb: number) => kb * 1024
 export const kbDecimal = (kb: number) => kb * 1000
 
-export function formatBytes(bytes: number): string {
-  return `${bytes.toLocaleString('en-US')} bytes`
+export function formatFileSize(bytes: number): string {
+  const unit = bytes >= 1_000_000 ? 'MB' : 'KB'
+  const size = bytes / (unit === 'MB' ? 1_000_000 : 1_000)
+  return `${size.toLocaleString('en-US', { maximumFractionDigits: unit === 'MB' ? 2 : 3 })} ${unit}`
 }
 
 export function downloadBlob(blob: Blob, filename: string) {

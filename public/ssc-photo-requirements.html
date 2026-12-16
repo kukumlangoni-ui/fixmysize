@@ -115,7 +115,7 @@
   <p>Check which of the three your notice asks for before you start resizing.</p>
 
   <h2>The KB problem: 51,200 bytes versus 50,000 bytes</h2>
-  <p>A file reported as "50 KB" by your operating system is 51,200 bytes, because systems count 1 KB as 1,024 bytes. A portal that counts 1 KB as 1,000 bytes sees the same file as 51.2 KB and rejects it as over the limit. That single ambiguity is responsible for a large share of "my photo is under 50 KB but the form still says too large" complaints. Our tool lets you choose which interpretation to target, and shows the exact byte count of the file you downloaded.</p>
+  <p>Some tools use binary units and can label 51,200 bytes as “50 KB.” A portal using decimal units rejects that file because it exceeds 50,000 bytes. FixMySize uses the decimal ceiling and lets you expand “Exact file size” to check the download in bytes.</p>
 
   <h2>Rejections that have nothing to do with file size</h2>
   <ul>

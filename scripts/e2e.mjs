@@ -20,16 +20,16 @@ const FIX = path.join(ROOT, 'test', 'fixtures')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const CASES = [
-  { name: '20KB · large landscape JPEG', route: '/compress-to-20kb', fixture: 'big-photo.jpg', limit: 20 * 1024 },
-  { name: '48KB · large landscape JPEG', route: '/compress-to-48kb', fixture: 'big-photo.jpg', limit: 48 * 1024 },
-  { name: '50KB · large landscape JPEG', route: '/', fixture: 'big-photo.jpg', limit: 50 * 1024 },
-  { name: '100KB · portrait JPEG', route: '/compress-to-100kb', fixture: 'portrait.jpg', limit: 100 * 1024 },
-  { name: '200KB · landscape JPEG', route: '/compress-to-200kb', fixture: 'landscape.jpg', limit: 200 * 1024 },
-  { name: '50KB · transparent PNG', route: '/', fixture: 'transparent.png', limit: 50 * 1024 },
-  { name: '20KB · large transparent PNG', route: '/compress-to-20kb', fixture: 'transparent-large.png', limit: 20 * 1024 },
-  { name: '50KB · already-small JPEG', route: '/', fixture: 'small.jpg', limit: 50 * 1024 },
-  { name: '20KB · 24MP high-resolution JPEG', route: '/compress-to-20kb', fixture: 'huge.jpg', limit: 20 * 1024 },
-  { name: '50KB · strict decimal (50,000 B)', route: '/', fixture: 'big-photo.jpg', limit: 50 * 1000, strict: true },
+  { name: '20KB · large landscape JPEG', route: '/compress-to-20kb', fixture: 'big-photo.jpg', limit: 20 * 1000 },
+  { name: '48KB · large landscape JPEG', route: '/compress-to-48kb', fixture: 'big-photo.jpg', limit: 48 * 1000 },
+  { name: '50KB · large landscape JPEG', route: '/', fixture: 'big-photo.jpg', limit: 50 * 1000 },
+  { name: '100KB · portrait JPEG', route: '/compress-to-100kb', fixture: 'portrait.jpg', limit: 100 * 1000 },
+  { name: '200KB · landscape JPEG', route: '/compress-to-200kb', fixture: 'landscape.jpg', limit: 200 * 1000 },
+  { name: '50KB · transparent PNG', route: '/', fixture: 'transparent.png', limit: 50 * 1000 },
+  { name: '20KB · large transparent PNG', route: '/compress-to-20kb', fixture: 'transparent-large.png', limit: 20 * 1000 },
+  { name: '50KB · already-small JPEG', route: '/', fixture: 'small.jpg', limit: 50 * 1000 },
+  { name: '20KB · 24MP high-resolution JPEG', route: '/compress-to-20kb', fixture: 'huge.jpg', limit: 20 * 1000 },
+  { name: '50KB · WebP download has a WebP extension', route: '/', fixture: 'small.webp', limit: 50 * 1000, ext: '.webp' },
   { name: 'corrupted JPEG → error', route: '/', fixture: 'corrupt.jpg', expectError: true },
   { name: 'unsupported .txt → error', route: '/', fixture: 'note.txt', expectError: true },
 ]
@@ -69,9 +69,14 @@ async function newestDownload(dir) {
   return path.join(dir, withStats[0].f)
 }
 
-async function validJpeg(file) {
+async function decodeImage(page, file) {
   const buf = await readFile(file)
-  return buf.length > 100 && buf[0] === 0xff && buf[1] === 0xd8 && buf.at(-2) === 0xff && buf.at(-1) === 0xd9
+  return page.evaluate(async (bytes) => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(bytes)]))
+    const dimensions = [bitmap.width, bitmap.height]
+    bitmap.close()
+    return dimensions
+  }, [...buf])
 }
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
@@ -104,13 +109,6 @@ try {
     page.on('pageerror', (e) => consoleErrors.push(String(e)))
 
     await page.goto(`${BASE}${c.route}`, { waitUntil: 'networkidle2' })
-
-    if (c.strict) {
-      await page.evaluate(() => {
-        const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.includes('1,000 bytes'))
-        btn?.click()
-      })
-    }
 
     const input = await page.$('input[type=file]')
     await input.uploadFile(path.join(FIX, c.fixture))
@@ -152,13 +150,22 @@ try {
 
     await sleep(250)
     const { size } = await stat(file)
-    const decodes = await validJpeg(file)
-    const shownBytes = (bodyText.match(/([\d,]+) bytes/g) || []).join(' | ')
-    const pass = size <= c.limit && decodes && consoleErrors.length === 0
+    const [w, h] = await decodeImage(page, file)
+    const ui = await page.evaluate(() => {
+      const details = [...document.querySelectorAll('main summary')].find((el) => el.textContent === 'Exact file size')
+      return {
+        size: document.querySelector('main').innerText.match(/within (\d+) KB limit/)?.[1],
+        hasUnits: /\d+(?:\.\d+)? (?:KB|MB)/.test(document.querySelector('main').innerText),
+        closed: details?.parentElement.open === false,
+        exact: Number(details?.parentElement.textContent.match(/([\d,]+) bytes/)?.[1]?.replaceAll(',', '')),
+      }
+    })
+    const pass = size <= c.limit && file.endsWith(c.ext ?? '.jpg') && w > 0 && h > 0 && consoleErrors.length === 0
+      && Number(ui.size) * 1000 === c.limit && ui.hasUnits && ui.closed && ui.exact === size
     record(
       c.name,
       pass,
-      `downloaded ${size.toLocaleString('en-US')} B (limit ${c.limit.toLocaleString('en-US')}), decodable=${decodes}, UI="${shownBytes}"${consoleErrors.length ? `, pageerrors=${consoleErrors.length}` : ''}`,
+      `downloaded ${size.toLocaleString('en-US')} bytes (limit ${c.limit.toLocaleString('en-US')}), decoded ${w}x${h}, UI details ${ui.exact}${consoleErrors.length ? `, pageerrors=${consoleErrors.length}` : ''}`,
     )
     await page.close()
   }

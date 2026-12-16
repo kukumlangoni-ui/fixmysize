@@ -4,6 +4,7 @@ import SignatureTool from './tools/SignatureTool'
 import ResizeTool from './tools/ResizeTool'
 import PassportTool from './tools/PassportTool'
 import PrintSheetTool from './tools/PrintSheetTool'
+import { formatFileSize, kbDecimal } from './lib/image-engine'
 
 // ———————————————————————————————————————————————————————
 // Route config — detect target size from URL pathname.
@@ -12,36 +13,35 @@ import PrintSheetTool from './tools/PrintSheetTool'
 // ———————————————————————————————————————————————————————
 interface RouteCfg {
   sizeKB: number
-  bytes: number
   title: string
   description: string
 }
 
 const ROUTES: Record<string, RouteCfg> = {
   '/': {
-    sizeKB: 50, bytes: 50 * 1024,
+    sizeKB: 50,
     title: 'Compress Image to 50KB Exactly (Free & Private) | FixMySize',
     description: 'Instantly reduce your photo to exactly 50KB or less for government forms, job portals, and exam applications. 100% browser-based, no uploads.',
   },
   '/compress-to-20kb': {
-    sizeKB: 20, bytes: 20 * 1024,
+    sizeKB: 20,
     title: 'Compress Image to 20KB Exactly | FixMySize',
     description: 'Compress any JPEG, PNG, or WebP photo to exactly 20KB or less. Designed for SSC, UPSC, and Indian exam application portals with strict 20KB limits.',
   },
   '/compress-to-100kb': {
-    sizeKB: 100, bytes: 100 * 1024,
+    sizeKB: 100,
     title: 'Compress Image to 100KB Exactly | FixMySize',
     description: 'Compress any photo to exactly 100KB or less for visa applications, university admissions, and online registration forms.',
   },
   '/compress-to-200kb': {
-    sizeKB: 200, bytes: 200 * 1024,
+    sizeKB: 200,
     title: 'Compress Image to 200KB Exactly | FixMySize',
     description: 'Compress any photo to exactly 200KB or less for professional profiles, social media, and online submission forms.',
   },
   '/compress-to-48kb': {
-    sizeKB: 48, bytes: 48 * 1024,
+    sizeKB: 48,
     title: 'Compress Image to 48KB Exactly | FixMySize',
-    description: 'Compress any photo to exactly 48KB or less. Guaranteed under 50,000 bytes AND 51,200 bytes — passes every government server check.',
+    description: 'Compress any photo to exactly 48KB or less. A 48 KB limit leaves extra room for forms with a strict 50 KB file cap.',
   },
 }
 
@@ -66,10 +66,9 @@ type Status = 'idle' | 'compressing' | 'done' | 'error'
 interface Result {
   blob: Blob
   url: string
-  sizeKB: number
   quality: number
   originalName: string
-  originalSizeKB: number
+  originalBytes: number
   downscaled: boolean
   mimeType: string
 }
@@ -171,7 +170,7 @@ async function compressToExactKB(file: File, target: number): Promise<Result> {
   //    This is the hard rule that separates us from iLovePDF / Squoosh.
   if (blob.size > targetBytes) {
     throw new Error(
-      `Could not compress this image to ${target} KB. ` +
+      `Could not compress this image to ${formatFileSize(targetBytes)}. ` +
       `Please start with a smaller source file (max 25 MB works best).`,
     )
   }
@@ -179,12 +178,11 @@ async function compressToExactKB(file: File, target: number): Promise<Result> {
   return {
     blob,
     url: URL.createObjectURL(blob),
-    sizeKB: +(blob.size / 1024).toFixed(1),
     quality: +quality.toFixed(2),
     originalName: file.name,
-    originalSizeKB: +(file.size / 1024).toFixed(1),
+    originalBytes: file.size,
     downscaled,
-    mimeType,
+    mimeType: blob.type,
   }
 }
 
@@ -199,13 +197,10 @@ function CompressPage({ path }: { path?: string } = {}) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [result, setResult] = useState<Result | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [strictBytes, setStrictBytes] = useState(false)
   const dragCounter = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  // "50KB" means 51,200 bytes to most browsers and 50,000 bytes to strict
-  // portals. The toggle lets the user pick the interpretation explicitly.
-  const targetBytes = strictBytes ? route.sizeKB * 1000 : route.bytes
+  const targetBytes = kbDecimal(route.sizeKB)
 
   // Update document title + meta description dynamically per route (SEO)
   useEffect(() => {
@@ -221,7 +216,7 @@ function CompressPage({ path }: { path?: string } = {}) {
       return
     }
     // Hard 25 MB guard — anything larger risks browser OOM on mobile
-    if (f.size > 25 * 1024 * 1024) {
+    if (f.size > 25 * 1000 * 1000) {
       setStatus('error')
       setProgress('File too large — please use images under 25 MB.')
       return
@@ -240,29 +235,6 @@ function CompressPage({ path }: { path?: string } = {}) {
       setStatus('error')
       setProgress(e instanceof Error ? e.message : 'Something went wrong')
     }
-  }, [targetBytes])
-
-  // Re-run the search when the byte interpretation changes, so the visible
-  // result always matches the limit the user has selected.
-  useEffect(() => {
-    if (!file) return
-    let cancelled = false
-    ;(async () => {
-      setStatus('compressing')
-      setProgress('Re-running binary-search compression…')
-      try {
-        const r = await compressToExactKB(file, targetBytes)
-        if (cancelled) return
-        setResult(r)
-        setStatus('done')
-      } catch (e) {
-        if (cancelled) return
-        setStatus('error')
-        setProgress(e instanceof Error ? e.message : 'Something went wrong')
-      }
-    })()
-    return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetBytes])
 
   // Global drag handling — drop anywhere on the page, mobile taps trigger picker
@@ -316,7 +288,7 @@ function CompressPage({ path }: { path?: string } = {}) {
     if (!result) return
     const a = document.createElement('a')
     a.href = result.url
-    const ext = result.mimeType === 'image/png' ? 'png' : 'jpg'
+    const ext = result.mimeType === 'image/png' ? 'png' : result.mimeType === 'image/webp' ? 'webp' : 'jpg'
     const base = result.originalName.replace(/\.[^.]+$/, '')
     a.download = `${base}-${route.sizeKB}kb.${ext}`
     a.click()
@@ -343,34 +315,9 @@ function CompressPage({ path }: { path?: string } = {}) {
           </p>
         </div>
 
-        {/* Byte interpretation — 50 KB is 51,200 or 50,000 bytes depending on the portal */}
-        <div className="mt-4 md:mt-5 flex flex-col items-center gap-2">
-          <div className="inline-flex items-center rounded-full border border-[#E5E7EB] p-0.5" role="group" aria-label="Byte interpretation">
-            <button
-              type="button"
-              onClick={() => setStrictBytes(false)}
-              className={`px-3 py-1.5 rounded-full text-[11px] md:text-xs font-medium transition-colors ${
-                !strictBytes ? 'bg-[#ed7120] text-white' : 'text-gray-600 hover:text-[#ed7120]'
-              }`}
-            >
-              1 KB = 1,024 bytes
-            </button>
-            <button
-              type="button"
-              onClick={() => setStrictBytes(true)}
-              className={`px-3 py-1.5 rounded-full text-[11px] md:text-xs font-medium transition-colors ${
-                strictBytes ? 'bg-[#ed7120] text-white' : 'text-gray-600 hover:text-[#ed7120]'
-              }`}
-            >
-              1 KB = 1,000 bytes
-            </button>
-          </div>
-          <p className="text-[11px] md:text-xs text-gray-500 text-center">
-            Output will be at most{' '}
-            <strong className="text-[#0F172A]">{targetBytes.toLocaleString('en-US')} bytes</strong>
-            {strictBytes ? ' — passes portals that cap at a round decimal number' : ' — the browser/OS standard'}
-          </p>
-        </div>
+        <p className="mt-4 md:mt-5 text-xs text-gray-500 text-center">
+          Maximum output: <strong className="text-[#0F172A]">{route.sizeKB} KB</strong>
+        </p>
 
         {/* Upload zone or result card */}
         <div className="mt-6 md:mt-8">
@@ -437,24 +384,21 @@ function CompressPage({ path }: { path?: string } = {}) {
                 {/* RIGHT on desktop: stats + button */}
                 <div className="flex-1 w-full">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold uppercase tracking-wide">
-                    ✓ Compressed to {result.sizeKB} KB — under {route.sizeKB} KB limit
+                    ✓ {formatFileSize(result.blob.size)} — within {route.sizeKB} KB limit
                   </div>
                   <div className="mt-4 grid grid-cols-3 gap-2 md:gap-4 text-center md:text-left">
                     <div>
                       <div className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wide">Original</div>
-                      <div className="font-semibold text-sm md:text-base">{result.originalSizeKB} KB</div>
+                      <div className="font-semibold text-sm md:text-base">{formatFileSize(result.originalBytes)}</div>
                     </div>
                     <div>
                       <div className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wide">New</div>
-                      <div className="font-bold text-[#ed7120] text-base md:text-lg">{result.sizeKB} KB</div>
-                      <div className="text-[10px] md:text-xs text-gray-500">
-                        {result.blob.size.toLocaleString('en-US')} bytes
-                      </div>
+                      <div className="font-bold text-[#ed7120] text-base md:text-lg">{formatFileSize(result.blob.size)}</div>
                     </div>
                     <div>
                       <div className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wide">Saved</div>
                       <div className="font-semibold text-sm md:text-base">
-                        {((1 - result.sizeKB / result.originalSizeKB) * 100).toFixed(0)}%
+                        {((1 - result.blob.size / result.originalBytes) * 100).toFixed(0)}%
                       </div>
                     </div>
                   </div>
@@ -462,6 +406,10 @@ function CompressPage({ path }: { path?: string } = {}) {
                     Quality {Math.round(result.quality * 100)} · {result.downscaled ? 'dimensions reduced' : 'native resolution'}
                     {file?.type === 'image/png' && result.mimeType === 'image/jpeg' ? ' · PNG → JPEG' : ''}
                   </div>
+                  <details className="mt-2 text-xs text-gray-500">
+                    <summary className="cursor-pointer">Exact file size</summary>
+                    {result.blob.size.toLocaleString('en-US')} bytes
+                  </details>
                 </div>
               </div>
               <div className="flex flex-col md:flex-row gap-3 mt-5 md:mt-6">
@@ -563,20 +511,14 @@ function CompressPage({ path }: { path?: string } = {}) {
                 Why 50KB might still fail (and what to do)
               </h2>
               <p className="mt-4 text-[15px] leading-relaxed text-gray-600">
-                Some government portals calculate file sizes strictly as
-                <strong> 1 KB = 1,000 bytes</strong>, while others use the binary
-                standard (<strong>1 KB = 1,024 bytes</strong>). If you compress to
-                exactly 50 KB using the binary standard, your file is actually
-                51,200 bytes — which some strict servers reject as "over the limit"
-                because 51,200 &gt; 50,000.
+                FixMySize uses the decimal limit: 50 KB is 50,000 bytes.
+                A tool that uses binary units can return up to 51,200 bytes for the same label,
+                which some portals reject.
               </p>
               <p className="mt-3 text-[15px] leading-relaxed text-gray-600">
-                If your upload fails at 50 KB, try our tool again but target
-                <a href="/compress-to-48kb" className="text-[#ed7120] font-medium underline underline-offset-2"> 48 KB</a>
-                — that's 49,152 bytes, which passes both server-side checks
-                (under 50,000 <em>and</em> under 51,200). Google's AI Overview
-                already recommends this: "Set the target size to 50 KB — or 48 KB
-                if an upload form strictly checks for under 50,000 bytes."
+                If a form requires a file strictly below 50 KB, try our{' '}
+                <a href="/compress-to-48kb" className="text-[#ed7120] font-medium underline underline-offset-2">48 KB compressor</a>
+                {' '}to leave extra room. Check the form's required dimensions and file format as well.
               </p>
             </div>
           )}
