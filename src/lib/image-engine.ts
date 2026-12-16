@@ -132,10 +132,10 @@ export async function applyJpegDpi(blob: Blob, dpi: number): Promise<Blob> {
 
 export function assertWithinLimit(bytes: number, maxBytes?: number, minBytes?: number) {
   if (maxBytes && bytes > maxBytes) {
-    throw new Error(`Output is ${bytes} bytes, above the ${maxBytes} byte limit.`)
+    throw new Error(`Output is ${formatFileSize(bytes)}, above the ${formatFileSize(maxBytes)} limit.`)
   }
   if (minBytes && bytes < minBytes) {
-    throw new Error(`Output is ${bytes} bytes, below the ${minBytes} byte minimum.`)
+    throw new Error(`Output is ${formatFileSize(bytes)}, below the ${formatFileSize(minBytes)} minimum.`)
   }
 }
 
@@ -158,7 +158,7 @@ export async function renderImage(source: Blob, c: ImageConstraints): Promise<En
       const png = await encodeCanvas(canvas, 'image/png', 1)
       if (png.size > c.maxBytes) {
         throw new Error(
-          `A lossless PNG at ${width}x${height} is ${png.size} bytes, above your ${c.maxBytes} byte limit. ` +
+          `A lossless PNG at ${width}x${height} is ${formatFileSize(png.size)}, above your ${formatFileSize(c.maxBytes)} limit. ` +
           `PNG cannot be compressed by quality — choose JPEG to meet this byte limit.`,
         )
       }
@@ -189,10 +189,11 @@ export async function renderImage(source: Blob, c: ImageConstraints): Promise<En
     }
 
     if (!best) {
+      if (c.maxBytes === undefined) throw new Error('Could not find a usable image encoding.')
       const floor = await encodeCanvas(canvas, c.format, 0.35)
       throw new Error(
         `At ${width}x${height} the smallest ${c.format === 'image/webp' ? 'WebP' : 'JPEG'} this browser ` +
-        `can produce is ${floor.size} bytes — over your ${c.maxBytes} byte limit. Reduce the pixel ` +
+        `can produce is ${formatFileSize(floor.size)} — over your ${formatFileSize(c.maxBytes)} limit. Reduce the pixel ` +
         `dimensions, or raise the limit to something this resolution can meet.`,
       )
     }
@@ -207,8 +208,8 @@ export async function renderImage(source: Blob, c: ImageConstraints): Promise<En
         quality = 0.98
       } else {
         throw new Error(
-          `The largest version of this ${width}x${height} image is ${top.size} bytes, below your ` +
-          `${c.minBytes} byte minimum. Use a larger source image or lower the minimum.`,
+          `The largest version of this ${width}x${height} image is ${formatFileSize(top.size)}, below your ` +
+          `${formatFileSize(c.minBytes)} minimum. Use a larger source image or lower the minimum.`,
         )
       }
     }
@@ -304,7 +305,7 @@ export async function compressToTarget(file: Blob, targetBytes: number): Promise
   if (blob.size > targetBytes) {
     bitmap.close?.()
     throw new Error(
-      `Could not compress this image to ${targetBytes} bytes. ` +
+      `Could not compress this image to ${formatFileSize(targetBytes)}. ` +
       `Please start with a smaller source file (max 25 MB works best).`,
     )
   }
