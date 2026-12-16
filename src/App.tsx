@@ -41,8 +41,9 @@ const ROUTES: Record<string, RouteCfg> = {
 }
 
 const DEFAULT_ROUTE: RouteCfg = ROUTES['/']
-function detectRoute(): RouteCfg {
-  const p = (typeof window !== 'undefined' ? window.location.pathname : '/').replace(/\/$/, '') || '/'
+function detectRoute(pathname?: string): RouteCfg {
+  const raw = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/')
+  const p = raw.replace(/\/$/, '') || '/'
   return ROUTES[p] || DEFAULT_ROUTE
 }
 
@@ -185,8 +186,8 @@ async function compressToExactKB(file: File, target: number): Promise<Result> {
 // ———————————————————————————————————————————————————————
 // UI
 // ———————————————————————————————————————————————————————
-function App() {
-  const route = detectRoute()
+function App({ path }: { path?: string } = {}) {
+  const route = detectRoute(path)
   const [status, setStatus] = useState<Status>('idle')
   const [progress, setProgress] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -194,8 +195,13 @@ function App() {
   const [result, setResult] = useState<Result | null>(null)
   const [dragging, setDragging] = useState(false)
   const [cookieVisible, setCookieVisible] = useState(false)
+  const [strictBytes, setStrictBytes] = useState(false)
   const dragCounter = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // "50KB" means 51,200 bytes to most browsers and 50,000 bytes to strict
+  // portals. The toggle lets the user pick the interpretation explicitly.
+  const targetBytes = strictBytes ? route.sizeKB * 1000 : route.bytes
 
   // Update document title + meta description dynamically per route (SEO)
   useEffect(() => {
@@ -234,14 +240,37 @@ function App() {
     setProgress('Decoding image…')
     try {
       setProgress('Running binary-search compression…')
-      const r = await compressToExactKB(f, route.bytes)
+      const r = await compressToExactKB(f, targetBytes)
       setResult(r)
       setStatus('done')
     } catch (e) {
       setStatus('error')
       setProgress(e instanceof Error ? e.message : 'Something went wrong')
     }
-  }, [])
+  }, [targetBytes])
+
+  // Re-run the search when the byte interpretation changes, so the visible
+  // result always matches the limit the user has selected.
+  useEffect(() => {
+    if (!file) return
+    let cancelled = false
+    ;(async () => {
+      setStatus('compressing')
+      setProgress('Re-running binary-search compression…')
+      try {
+        const r = await compressToExactKB(file, targetBytes)
+        if (cancelled) return
+        setResult(r)
+        setStatus('done')
+      } catch (e) {
+        if (cancelled) return
+        setStatus('error')
+        setProgress(e instanceof Error ? e.message : 'Something went wrong')
+      }
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetBytes])
 
   // Global drag handling — drop anywhere on the page, mobile taps trigger picker
   useEffect(() => {
@@ -342,6 +371,35 @@ function App() {
           </p>
         </div>
 
+        {/* Byte interpretation — 50 KB is 51,200 or 50,000 bytes depending on the portal */}
+        <div className="mt-4 md:mt-5 flex flex-col items-center gap-2">
+          <div className="inline-flex items-center rounded-full border border-[#E5E7EB] p-0.5" role="group" aria-label="Byte interpretation">
+            <button
+              type="button"
+              onClick={() => setStrictBytes(false)}
+              className={`px-3 py-1.5 rounded-full text-[11px] md:text-xs font-medium transition-colors ${
+                !strictBytes ? 'bg-[#ed7120] text-white' : 'text-gray-600 hover:text-[#ed7120]'
+              }`}
+            >
+              1 KB = 1,024 bytes
+            </button>
+            <button
+              type="button"
+              onClick={() => setStrictBytes(true)}
+              className={`px-3 py-1.5 rounded-full text-[11px] md:text-xs font-medium transition-colors ${
+                strictBytes ? 'bg-[#ed7120] text-white' : 'text-gray-600 hover:text-[#ed7120]'
+              }`}
+            >
+              1 KB = 1,000 bytes
+            </button>
+          </div>
+          <p className="text-[11px] md:text-xs text-gray-500 text-center">
+            Output will be at most{' '}
+            <strong className="text-[#0F172A]">{targetBytes.toLocaleString('en-US')} bytes</strong>
+            {strictBytes ? ' — passes portals that cap at a round decimal number' : ' — the browser/OS standard'}
+          </p>
+        </div>
+
         {/* Upload zone or result card */}
         <div className="mt-6 md:mt-8">
           {status === 'idle' && (
@@ -417,6 +475,9 @@ function App() {
                     <div>
                       <div className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wide">New</div>
                       <div className="font-bold text-[#ed7120] text-base md:text-lg">{result.sizeKB} KB</div>
+                      <div className="text-[10px] md:text-xs text-gray-500">
+                        {result.blob.size.toLocaleString('en-US')} bytes
+                      </div>
                     </div>
                     <div>
                       <div className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wide">Saved</div>
@@ -627,9 +688,9 @@ function App() {
                   Fix photos for specific applications
                 </h3>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <a href="/ssc-photo-resizer.html" className="px-3 py-1.5 rounded-full text-sm bg-gray-100 text-gray-700 hover:bg-orange-50 hover:text-[#ed7120] transition-colors">SSC Exam Photo</a>
-                  <a href="/upsc-photo-resizer.html" className="px-3 py-1.5 rounded-full text-sm bg-gray-100 text-gray-700 hover:bg-orange-50 hover:text-[#ed7120] transition-colors">UPSC Exam Photo</a>
-                  <a href="/visa-photo-resizer.html" className="px-3 py-1.5 rounded-full text-sm bg-gray-100 text-gray-700 hover:bg-orange-50 hover:text-[#ed7120] transition-colors">Visa Photo</a>
+                  <a href="/ssc-photo-resizer" className="px-3 py-1.5 rounded-full text-sm bg-gray-100 text-gray-700 hover:bg-orange-50 hover:text-[#ed7120] transition-colors">SSC Exam Photo</a>
+                  <a href="/upsc-photo-resizer" className="px-3 py-1.5 rounded-full text-sm bg-gray-100 text-gray-700 hover:bg-orange-50 hover:text-[#ed7120] transition-colors">UPSC Exam Photo</a>
+                  <a href="/visa-photo-resizer" className="px-3 py-1.5 rounded-full text-sm bg-gray-100 text-gray-700 hover:bg-orange-50 hover:text-[#ed7120] transition-colors">Visa Photo</a>
                 </div>
               </div>
             </div>
@@ -640,15 +701,15 @@ function App() {
       {/* Footer */}
       <footer className="max-w-5xl mx-auto px-4 md:px-8 py-10 border-t border-[#E5E7EB] text-center">
         <div className="flex justify-center gap-4 md:gap-6 text-sm text-gray-500 mb-3 flex-wrap">
-          <a href="/privacy.html" className="hover:text-[#ed7120] transition-colors">Privacy</a>
-          <a href="/terms.html" className="hover:text-[#ed7120] transition-colors">Terms</a>
-          <a href="/about.html" className="hover:text-[#ed7120] transition-colors">About</a>
-          <a href="/contact.html" className="hover:text-[#ed7120] transition-colors">Contact</a>
+          <a href="/privacy" className="hover:text-[#ed7120] transition-colors">Privacy</a>
+          <a href="/terms" className="hover:text-[#ed7120] transition-colors">Terms</a>
+          <a href="/about" className="hover:text-[#ed7120] transition-colors">About</a>
+          <a href="/contact" className="hover:text-[#ed7120] transition-colors">Contact</a>
         </div>
         <div className="flex justify-center gap-4 md:gap-5 text-xs text-gray-400 mb-3 flex-wrap">
-          <a href="/ssc-photo-requirements.html" className="hover:text-[#ed7120] transition-colors">SSC &amp; UPSC Guide</a>
-          <a href="/visa-photo-sizes.html" className="hover:text-[#ed7120] transition-colors">Visa Photo Sizes</a>
-          <a href="/how-we-compress-to-50kb.html" className="hover:text-[#ed7120] transition-colors">How It Works</a>
+          <a href="/ssc-photo-requirements" className="hover:text-[#ed7120] transition-colors">SSC &amp; UPSC Guide</a>
+          <a href="/visa-photo-sizes" className="hover:text-[#ed7120] transition-colors">Visa Photo Sizes</a>
+          <a href="/how-we-compress-to-50kb" className="hover:text-[#ed7120] transition-colors">How It Works</a>
         </div>
         <div className="text-xs md:text-sm text-gray-500">
           © {new Date().getFullYear()} FixMySize · Built entirely in the browser — nothing is uploaded
@@ -662,7 +723,7 @@ function App() {
             <div className="text-sm text-[#111827] flex-1">
               We use cookies to ensure this site works correctly and for basic
               analytics. By continuing you agree to our{' '}
-              <a href="/privacy.html" className="text-[#ed7120] font-medium">Privacy Policy</a>.
+              <a href="/privacy" className="text-[#ed7120] font-medium">Privacy Policy</a>.
             </div>
             <button
               onClick={acceptCookies}

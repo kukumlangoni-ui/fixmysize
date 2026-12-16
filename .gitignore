@@ -28,3 +28,12 @@ dist-ssr
 
 # Cloudflare
 .wrangler/
+
+# SSR prerender output
+dist-ssr/
+
+# test fixtures output
+test/out/
+
+# generated test fixtures
+test/fixtures/

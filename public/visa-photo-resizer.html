@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Visa Photo Resizer — Under 100KB for Schengen, US, UK, Canada | FixMySize</title>
-<meta name="description" content="Resize visa application photos for Schengen, US, UK, Canada, Australia, and India. Under 100KB guarantee. Country-specific pixel dimensions and background colors." />
-<link rel="canonical" href="https://fixmysize.pages.dev/visa-photo-resizer.html" />
+<title>Visa Photo Resizer — Exact Dimensions and Bytes | FixMySize</title>
+<meta name="description" content="Resize a visa or passport photo to 600x600, 413x531 or 600x840 pixels, then hit the byte ceiling your upload form enforces. No uploads." />
+<link rel="canonical" href="https://fixmysize.pages.dev/visa-photo-resizer" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
   :root { --a:#ed7120; --s:#0F172A; }
@@ -53,49 +53,47 @@
 </header>
 
 <div class="wrap">
-  <section class="hero">
-    <h1>Visa Photo Resizer — <span class="o">100KB</span> Under Limit</h1>
-    <p class="sub">Resize visa application photos for Schengen, US, UK, Canada, Australia, and India. Under 100KB guarantee. Country-specific pixel dimensions and background colors.</p>
+    <section class="hero">
+    <h1>Visa Photo Resizer — <span class="o">exact</span> size, exact bytes</h1>
+    <p class="sub">Resize a photo to the dimensions a visa form expects, then hit the byte ceiling that form enforces. Country dimensions checked December 2026; byte limits are set by each upload portal, so confirm yours before submitting.</p>
     <a href="/compress-to-100kb" class="cta">Open the 100KB Resizer →</a>
   </section>
 
   <main>
-    <h2>Visa photo sizes by country — quick reference</h2>
-    <p>Every country's embassy has its own photo rules, and they update them without much fanfare. Here's the most common specification for destinations people apply to in 2025-2026:</p>
+    <h2>Dimensions that are published and verifiable</h2>
     <ul>
-      <li><strong>Schengen (Europe):</strong> 35 x 45 mm (413 x 531 px, white bg, <span class="kb">&le;100 KB</span>)</li>
-      <li><strong>United States (DS-160):</strong> 2 x 2 inch (51 x 51 mm, 600 x 600 px, white bg, &le;240 KB)</li>
-      <li><strong>United Kingdom:</strong> 35 x 45 mm (413 x 531 px, light gray bg, &le;600 KB)</li>
-      <li><strong>Canada:</strong> 50 x 70 mm (600 x 840 px, white bg, &le;4 MB)</li>
-      <li><strong>India:</strong> 35 x 45 mm (413 x 531 px, white bg, &le;100 KB)</li>
-      <li><strong>Australia:</strong> 35 x 45 mm (413 x 531 px, plain light bg, &le;500 KB)</li>
+      <li><strong>United States:</strong> 600 &times; 600 to 1200 &times; 1200 px, square, JPEG, sRGB — printed at 2 &times; 2 inch (51 &times; 51 mm)</li>
+      <li><strong>Schengen:</strong> 35 &times; 45 mm (413 &times; 531 px at 300 DPI), white or light background, face 70–80 % of the frame</li>
+      <li><strong>United Kingdom:</strong> 35 &times; 45 mm (413 &times; 531 px at 300 DPI), plain light background</li>
+      <li><strong>Canada:</strong> 50 &times; 70 mm (600 &times; 840 px at 300 DPI)</li>
     </ul>
-    <p>That's just file size and pixel dimensions. Each one also specifies background color, face height (usually 70-80 %), and expression (neutral, mouth closed).</p>
+    <p>The pixel figures for the 35 &times; 45 mm and 50 &times; 70 mm formats are arithmetic, not a second rule: at 300 DPI, 35 mm is about 413 px and 45 mm about 531 px. Physical size is what the embassies actually specify.</p>
 
-    <h2>Why every visa is different (and how to get it right the first time)</h2>
-    <p>Your phone takes photos at 3,000+ pixels wide — several times larger than any visa needs. Most visa applications fail because people upload the raw phone photo and hope the system auto-resizes. It does not. The embassy server sees 3 MB and rejects.</p>
-    <p>FixMySize's 100 KB resizer uses the same strict binary search as our 50 KB tool, just targeting a larger limit. Drop your photo in, it compresses instantly, and downloads ready to upload. Everything runs locally — no intermediary, no risk of your photo ending up on a shared server.</p>
-    <p>For the US (larger limit) and UK (gray background), start from our 200 KB tool. For Schengen and India, 100 KB is exactly the sweet spot.</p>
+    <h2>Byte limits: published by the form, not the guidance</h2>
+    <p>Photo guidance pages describe dimensions and background. The byte ceiling is usually enforced by the upload form instead, which is why lists of "country X = Y KB" go stale so quickly. The US DS-160 uploader is the best-documented example: files above roughly 240 KB are commonly refused even though the photo guidance itself does not state a number.</p>
+    <p>Practical approach: find the ceiling on the form you are actually using, then compress to just under it. Our tools show the exact output byte count, so you can verify the file against the portal's number instead of guessing.</p>
 
-    <div class="note"><strong>US visa tip:</strong> The State Department's DS-160 system rejects both photos under 100 KB (too small for face recognition) and over 240 KB. Target 150-200 KB with FixMySize's 200 KB tool for the sweet spot.</div>
+    <h2>Why a correct-looking photo still gets rejected</h2>
+    <p>The two failures that have nothing to do with file size are shadow and colour cast. A wall photographed indoors under a warm bulb reads as cream rather than white, and light from one side drops a grey gradient across the frame. Stand about a metre from the wall so your shadow falls behind you, face a window rather than a lamp, and shoot during the day.</p>
 
-    <h2>35 x 45 mm, translated into pixels</h2>
-    <p>Embassies publish millimetres; upload forms check pixels. The conversion is simple once you know the print resolution they assume. At 300 DPI — the standard for photo printing — one millimetre is about 11.8 pixels, so 35 x 45 mm becomes <strong>413 x 531 pixels</strong>. That is the number Schengen, UK, Indian and Australian visa portals expect, and it is why a photo that "looks the right shape" still fails when it is 400 x 400.</p>
-    <p>To crop correctly on a phone: open the photo, choose a free-form crop, and lock the ratio to 35:45 (most editors accept a custom aspect ratio). Set the top of the head about 8 % down from the top edge and leave the chin roughly 12 % above the bottom. Then compress with the tool above — cropping first, compressing second. Compressing first and cropping second throws away the fine detail you just paid bytes to keep.</p>
-
-    <h2>The background is a colour check, not a vibe check</h2>
-    <p>Every guide says "plain white background", and almost every rejected photo technically has one. The problem is shadow and colour cast. A wall photographed indoors under a warm bulb reads as cream (RGB 250, 244, 232), not white, and a face lit from one side drops a grey gradient across the other half of the frame. Both are visible to a reviewer in under a second.</p>
-    <p>The fix is cheap: stand about a metre from the wall so your shadow falls behind and to the side, face a window rather than a lamp, and shoot during the day. If the wall is genuinely white, daylight will record it as white.</p>
+    <div class="note"><strong>Printing vs uploading:</strong> uploads only read pixel dimensions and bytes. DPI is a printing instruction stored in metadata — a 413 &times; 531 file is the same upload whether its metadata says 72 DPI or 300 DPI, but it must say 300 DPI if you send it to a print shop at actual size.</div>
 
     <h2>Frequently asked questions</h2>
     <h3>Can I use the 100 KB tool for a US visa photo?</h3>
-    <p>The DS-160 form accepts files up to 240 KB and expects a square 600 x 600 pixel image, so 100 KB is unnecessarily aggressive. Use our <a href="/compress-to-200kb" style="color:#ed7120;font-weight:600">200 KB resizer</a> instead: it keeps the upload comfortably under the cap without thinning the facial detail the system looks for.</p>
+    <p>It will work, but it is more compression than the DS-160 needs. The US form accepts up to roughly 240 KB, so our <a href="/compress-to-200kb" style="color:#ed7120;font-weight:600">200 KB resizer</a> keeps the upload comfortably inside the cap without thinning facial detail.</p>
     <h3>Does the file need to be 300 DPI?</h3>
-    <p>No. DPI is a printing instruction stored in the file's metadata, not a property of the pixels. Online portals read pixel dimensions and byte size only. A 413 x 531 pixel file is the same upload whether its metadata says 72 DPI or 300 DPI.</p>
+    <p>No. DPI is a printing instruction in metadata, not a property of the pixels. Online portals read pixel dimensions and byte size only.</p>
     <h3>Why was my white-background photo rejected?</h3>
-    <p>Usually because of a shadow, a warm colour cast from indoor lighting, or because the wall was off-white. Compare your photo against a pure white square on screen: if the background looks cream or grey next to it, it will be judged the same way by the portal.</p>
+    <p>Usually a shadow, a warm colour cast from indoor lighting, or a wall that is off-white. Compare your photo against a pure white square on screen: if the background looks cream or grey beside it, the portal will judge it the same way.</p>
 
-    <h2 style="margin-top:48px">Try our other exact-size tools</h2>
+    <h2>Sources</h2>
+    <ul>
+      <li>US digital image requirements — <a href="https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/photos/digital-image-requirements.html" rel="nofollow noopener" target="_blank">travel.state.gov</a> (checked 16 Dec 2026)</li>
+      <li>Schengen photo checklists, 2026 editions — <a href="https://visa.vfsglobal.com/one-pager/lithuania/india/english/pdf/Checklist-March-2026.pdf" rel="nofollow noopener" target="_blank">VFS Global</a>, <a href="https://singapour.diplomatie.belgium.be/sites/default/files/visa/icao-photograph-guidelines-en.pdf" rel="nofollow noopener" target="_blank">ICAO guidelines (Belgian embassy)</a> (checked 16 Dec 2026)</li>
+    </ul>
+    <p style="font-size:0.9rem;color:#6B7280">FixMySize is not affiliated with any embassy or portal and cannot guarantee acceptance of any file. Confirm the current requirement on the authority's own page.</p>
+
+<h2 style="margin-top:48px">Try our other exact-size tools</h2>
     <div class="size-grid">
       <a href="/compress-to-20kb">Compress to 20KB</a>
       <a href="/">Compress to 50KB</a>
@@ -107,15 +105,15 @@
 
 <footer>
   <div class="l">
-    <a href="/privacy.html">Privacy</a>
-    <a href="/terms.html">Terms</a>
-    <a href="/about.html">About</a>
-    <a href="/contact.html">Contact</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
   </div>
   <div class="l">
-    <a href="/ssc-photo-resizer.html">SSC Photo Resizer</a>
-    <a href="/upsc-photo-resizer.html">UPSC Photo Resizer</a>
-    <a href="/visa-photo-resizer.html">Visa Photo Resizer</a>
+    <a href="/ssc-photo-resizer">SSC Photo Resizer</a>
+    <a href="/upsc-photo-resizer">UPSC Photo Resizer</a>
+    <a href="/visa-photo-resizer">Visa Photo Resizer</a>
   </div>
   <div style="font-size:13px;color:#9CA3AF">&copy; 2026 FixMySize &middot; Built entirely in the browser — nothing is uploaded</div>
 </footer>

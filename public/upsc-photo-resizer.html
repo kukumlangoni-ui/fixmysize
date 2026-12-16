@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>UPSC Exam Photo Resizer — Civil Services 2026 | FixMySize</title>
-<meta name="description" content="Compress your UPSC Civil Services Preliminary and Mains photos to exactly 50KB or less. UPSC 2026 specs: 350x450 pixels, JPEG, under 50KB, plain light background." />
-<link rel="canonical" href="https://fixmysize.pages.dev/upsc-photo-resizer.html" />
+<title>UPSC Photo Resizer — 20KB to 200KB Official Limits | FixMySize</title>
+<meta name="description" content="UPSC asks for a JPG photo of 20-200KB at 350x350 to 1000x1000 pixels. Compress to either end of that range exactly, in your browser, with no uploads." />
+<link rel="canonical" href="https://fixmysize.pages.dev/upsc-photo-resizer" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
   :root { --a:#ed7120; --s:#0F172A; }
@@ -53,52 +53,56 @@
 </header>
 
 <div class="wrap">
-  <section class="hero">
-    <h1>UPSC Civil Services Photo Resizer — <span class="o">50KB</span> Guarantee</h1>
-    <p class="sub">Compress your UPSC Civil Services Preliminary and Mains photos to exactly 50KB or less. UPSC 2026 specs: 350x450 pixels, JPEG, under 50KB.</p>
-    <a href="/" class="cta">Open the 50KB Resizer →</a>
+    <section class="hero">
+    <h1>UPSC Photo Resizer — <span class="o">20–200KB</span> Official Range</h1>
+    <p class="sub">UPSC's own application system asks for a JPG photograph between 20 KB and 200 KB, at 350&times;350 to 1000&times;1000 pixels. This tool lands exactly on whichever limit your upload page states.</p>
+    <a href="/compress-to-200kb" class="cta">Open the 200KB Resizer →</a>
   </section>
 
   <main>
-    <h2>UPSC 2026 Photo Rules — what changed this year</h2>
-    <p>The Union Public Service Commission (UPSC) updated its photograph specification for the 2026 Civil Services Preliminary exam. The new rules are stricter than 2024:</p>
+    <h2>What UPSC actually publishes</h2>
+    <p>From the UPSC One Time Registration FAQ and the commission's own photo-and-signature upload instructions (checked 16 December 2026):</p>
     <ul>
-      <li><strong>File size:</strong> <span class="kb">50 KB</span> or less (strict — no rounding)</li>
-      <li><strong>Dimensions:</strong> <strong>350 x 450 pixels</strong> (width x height, portrait)</li>
-      <li><strong>Format:</strong> JPEG (.jpg or .jpeg only)</li>
-      <li><strong>Background:</strong> plain sky-blue (RGB 135, 206, 235) per the official notification</li>
-      <li><strong>Face height:</strong> 70-80 % of frame height, looking straight at camera</li>
+      <li><strong>Photograph file size:</strong> 20 KB – 200 KB</li>
+      <li><strong>Pixel range:</strong> 350 &times; 350 minimum, 1000 &times; 1000 maximum</li>
+      <li><strong>Face coverage:</strong> at least 75 % of the frame — UPSC calls this "3/4th face coverage"</li>
+      <li><strong>Format:</strong> JPG</li>
+      <li><strong>Signature:</strong> same 350–1000 px range, also JPG</li>
     </ul>
-    <p>UPSC uses a combination of strict file-size checking and face-recognition quality gates. Uploading a 300 KB photo will fail the first check. Uploading a low-quality 15 KB photo that blurs facial features will fail the second.</p>
+    <p>If you have read elsewhere that UPSC wants 50 KB, 350 &times; 450 px, or a sky-blue background, none of those figures appear in the commission's current instructions. We removed them from this page instead of repeating them.</p>
 
-    <h2>How to get under 50 KB without ruining face clarity</h2>
-    <p>This is why dragging a quality slider does not work. You need the highest possible JPEG quality that still lands under 50 KB. FixMySize uses a <strong>15-iteration binary search</strong> on JPEG quality levels, measuring the exact byte count of each candidate. We start at quality 98 and zero in — precision down to 0.00003 on the quality scale. If even the lowest quality at 350 x 450 is over 50 KB, we progressively downscale the dimensions and re-run the search.</p>
-    <p>Everything runs locally in your browser using the HTML5 Canvas API. UPSC never sees the original upload attempt, which keeps your application under the radar.</p>
-
-    <div class="note"><strong>Deadline reminder:</strong> UPSC CSE 2026 Preliminary notification releases in February 2026, with a three-week photo upload window. Thousands of applicants report late-night upload failures every year because servers get slammed. Compress your photo today and keep it saved locally so you can re-upload instantly during the window.</div>
+    <h2>Which end of the range should you aim for?</h2>
+    <p>Not the minimum. A 20 KB file at 1000 &times; 1000 px has been compressed hard enough to soften eyes and jawline, and manual verification is where that gets noticed. Aim for the largest size the uploader accepts — 200 KB — while keeping the pixels at or above 350 &times; 350. Run the file through the 200 KB tool, then read the byte count it reports before you submit.</p>
 
     <h2>Four checks your photo passes through, in order</h2>
-    <p>The upload form does not judge how good the photo looks. It runs a fixed sequence of checks and stops at the first failure, which is why the error message you get tells you exactly where to look.</p>
     <ul>
-      <li><strong>File type.</strong> The extension must be .jpg or .jpeg. Renaming a PNG does not help — the server reads the file header, not the filename.</li>
-      <li><strong>File size.</strong> Measured in raw bytes the moment the form posts your file. This is the check the resizer above exists to guarantee.</li>
-      <li><strong>Pixel dimensions.</strong> Too small and the face-recognition stage has nothing to match against; too large and the upload is refused before processing starts.</li>
-      <li><strong>Face quality.</strong> Contrast, exposure and pose. This is the only stage a human may look at, and the only one that can fail hours after a successful upload.</li>
+      <li><strong>File type.</strong> .jpg or .jpeg. Renaming a PNG does not help — the server reads the file header, not the filename.</li>
+      <li><strong>File size.</strong> Measured in bytes the moment the form posts your file.</li>
+      <li><strong>Pixel dimensions.</strong> Below 350 &times; 350 the face-matching stage has too little data to work with.</li>
+      <li><strong>Face quality.</strong> Contrast, exposure and pose. This is the only stage a human may look at, and the only one that can fail after a successful upload.</li>
     </ul>
 
+    <div class="note"><strong>Upload or live capture?</strong> Some UPSC examinations capture the photograph at the examination centre and ask only for a signature file online. Read your own notice to see which files the form actually requests before preparing both.</div>
+
     <h2>How to keep facial detail when the limit is tight</h2>
-    <p>Two habits keep a photo usable at 50 KB. First, always compress from the original camera file, never from a copy that has already been through a compressor or a messaging app. Every save re-encodes the image and throws away detail that cannot be recovered, so a second pass on an already-compressed file produces visible smearing around the eyes and jawline.</p>
-    <p>Second, keep one compressed copy in a folder you can find in ten seconds. Application windows are short, servers slow down on the final evening, and re-compressing on a phone with 4 % battery at 11:40 p.m. is not a scenario worth living through.</p>
+    <p>Always compress from the original camera file. Every save re-encodes the image and discards detail that cannot be recovered, so running a second pass over an already-compressed file produces visible smearing around the eyes. Keep one finished copy in a folder you can find in seconds — application windows are short and the upload servers slow down on the final evening.</p>
 
     <h2>Frequently asked questions</h2>
-    <h3>Is 50 KB actually enough pixels to be recognised?</h3>
-    <p>Yes. A 350 x 450 pixel photo at 50 KB works out to roughly 0.3 bytes per pixel. That is not enough for print, but it is enough to preserve the features biometric matching uses: distance between the pupils, nose width, and the outline of the jaw. The failures you read about online are almost always caused by a soft source image or a tilted face, not by the size limit itself.</p>
-    <h3>Can I compress a photo I already compressed last year?</h3>
-    <p>You can, but quality drops twice: once when it was first compressed and again now. If the face still looks sharp at 100 % zoom it is fine. If the skin looks painted or the eyes have lost their outline, retake the photo instead. A clear new photo beats a degraded old one every time.</p>
-    <h3>Does this work offline or on a slow connection?</h3>
-    <p>Once the page has loaded, all processing happens on your device, so it works even if the connection drops. That is also why your photo is never uploaded anywhere — there is no server for it to be uploaded to.</p>
+    <h3>Is 200 KB safe, or should I stay lower?</h3>
+    <p>200 KB is the top of UPSC's published window, so it is safe by definition and it preserves the most detail. Only go lower if your specific upload page shows a tighter ceiling than the general instructions.</p>
+    <h3>Can I use a photo that is already compressed?</h3>
+    <p>You can, but quality drops twice: once when it was first compressed, and again now. If the face still looks sharp at 100 % zoom it is fine. If the skin looks painted or the eyes have lost their outline, retake the photo.</p>
+    <h3>Does this work offline?</h3>
+    <p>Once the page has loaded, all processing happens on your device, so it keeps working if the connection drops. That is also why your photo is never uploaded anywhere — there is no server for it to go to.</p>
 
-    <h2 style="margin-top:48px">Try our other exact-size tools</h2>
+    <h2>Sources</h2>
+    <ul>
+      <li>UPSC One Time Registration FAQ — <a href="https://upsconline.gov.in/upsc/OTRP/candidate/faq.php" rel="nofollow noopener" target="_blank">upsconline.gov.in</a> (checked 16 Dec 2026)</li>
+      <li>UPSC instructions for uploading photo and signature — <a href="https://upsconline.nic.in/caf/assets/PDF/instruction-photo-signature-upload-upsc.pdf" rel="nofollow noopener" target="_blank">upsconline.nic.in (PDF)</a> (checked 16 Dec 2026)</li>
+    </ul>
+    <p style="font-size:0.9rem;color:#6B7280">FixMySize is not affiliated with UPSC and cannot guarantee that any portal accepts a file. Requirements change between notification cycles — confirm against the notice for your own exam.</p>
+
+<h2 style="margin-top:48px">Try our other exact-size tools</h2>
     <div class="size-grid">
       <a href="/compress-to-20kb">Compress to 20KB</a>
       <a href="/">Compress to 50KB</a>
@@ -110,15 +114,15 @@
 
 <footer>
   <div class="l">
-    <a href="/privacy.html">Privacy</a>
-    <a href="/terms.html">Terms</a>
-    <a href="/about.html">About</a>
-    <a href="/contact.html">Contact</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
   </div>
   <div class="l">
-    <a href="/ssc-photo-resizer.html">SSC Photo Resizer</a>
-    <a href="/upsc-photo-resizer.html">UPSC Photo Resizer</a>
-    <a href="/visa-photo-resizer.html">Visa Photo Resizer</a>
+    <a href="/ssc-photo-resizer">SSC Photo Resizer</a>
+    <a href="/upsc-photo-resizer">UPSC Photo Resizer</a>
+    <a href="/visa-photo-resizer">Visa Photo Resizer</a>
   </div>
   <div style="font-size:13px;color:#9CA3AF">&copy; 2026 FixMySize &middot; Built entirely in the browser — nothing is uploaded</div>
 </footer>
