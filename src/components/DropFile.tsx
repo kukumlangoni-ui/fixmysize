@@ -26,7 +26,7 @@ export function DropFile({
         setError('Please choose an image file (JPG, PNG, or WebP).')
         return
       }
-      if (f.size > 25 * 1024 * 1024) {
+      if (f.size > 25 * 1000 * 1000) {
         setError('File too large — please use images under 25 MB.')
         return
       }

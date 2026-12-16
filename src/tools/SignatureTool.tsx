@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AdSlot, CookieBanner, Footer, Header, PageHeading, btnGhost, btnPrimary } from '../components/Layout'
 import { DropFile } from '../components/DropFile'
-import { detectContentBox, downloadBlob, formatBytes, renderImage, type EngineResult } from '../lib/image-engine'
+import { detectContentBox, downloadBlob, formatFileSize, kbDecimal, renderImage, type EngineResult } from '../lib/image-engine'
 
 type Format = 'image/jpeg' | 'image/png'
 
@@ -39,8 +39,8 @@ export default function SignatureTool() {
       crop,
       grayscale,
       format,
-      maxBytes: maxKB > 0 ? maxKB * 1024 : undefined,
-      minBytes: minKB > 0 ? minKB * 1024 : undefined,
+      maxBytes: maxKB > 0 ? kbDecimal(maxKB) : undefined,
+      minBytes: minKB > 0 ? kbDecimal(minKB) : undefined,
     })
       .then((r) => {
         if (cancelled) return
@@ -157,7 +157,7 @@ export default function SignatureTool() {
                   <>
                     <img src={result.url} alt="Signature output" className="w-full h-20 object-contain bg-white rounded border border-[#E5E7EB]" />
                     <div className="mt-2 text-xs text-gray-600">
-                      {result.width}×{result.height} px · <span className="font-semibold text-[#ed7120]">{formatBytes(result.bytes)}</span>
+                      {result.width}×{result.height} px · <span className="font-semibold text-[#ed7120]">{formatFileSize(result.bytes)}</span>
                     </div>
                   </>
                 ) : (
@@ -177,7 +177,8 @@ export default function SignatureTool() {
         {result && (
           <div className="mt-6 flex flex-col md:flex-row gap-3 justify-center">
             <button
-              className={btnPrimary}
+              className={`${btnPrimary} disabled:cursor-wait disabled:opacity-50`}
+              disabled={busy || (maxKB > 0 && result.bytes > kbDecimal(maxKB)) || (minKB > 0 && result.bytes < kbDecimal(minKB))}
               onClick={() => downloadBlob(result.blob, `signature-${result.width}x${result.height}.${result.mimeType === 'image/png' ? 'png' : 'jpg'}`)}
             >
               ⬇ Download validated file

@@ -109,7 +109,7 @@
   <p>Crucially, every downscale step gets a <em>full new binary search</em>. We never guess. A 12 MP portrait that eventually fits at 15% of its native size might hit exactly 49.7 KB at quality 0.61 after its final binary search — not a guessed 0.50, not a wasted 47 KB, 49.7 KB at the highest quality possible for that resolution.</p>
 
   <h2>Step 5 — The hard guarantee</h2>
-  <p>If every strategy — full resolution at quality 0.01, followed by progressive downscaling down to 8% — still produces a blob larger than 51,200 bytes, we throw an error instead of pretending. You will never see "Success" on FixMySize with a 51 KB file. That is the rule that separates us from every other compressor on the web.</p>
+  <p>If every strategy — full resolution at quality 0.01, followed by progressive downscaling down to 8% — still produces a blob larger than 50,000 bytes, we throw an error instead of pretending. You will never see "Success" on FixMySize with a 51 KB file. That is the rule that separates us from every other compressor on the web.</p>
 
   <h2>Why this matters more than you think</h2>
   <p>For a government exam form where the upload button silently rejects anything over 50 KB, a tool that returns 51 KB is indistinguishable from a tool that returns 5 MB — both fail. For a visa portal where your application queue lasts 30 days and the smallest mistake sends you back to the start, you cannot afford "good enough." You need mathematically exact.</p>

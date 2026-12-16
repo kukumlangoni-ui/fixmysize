@@ -1,6 +1,6 @@
 // Browser tests for the Phase 2 tools: dimensions, byte caps, PDF page size,
 // and constraint-conflict handling. Run after `npm run build`.
-import { spawn, execSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { mkdir, readdir, rm, stat, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
@@ -19,15 +19,14 @@ const record = (name, pass, detail) => {
   console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`)
 }
 
-const dims = (file) => {
-  try {
-    const out = execSync(`sips -g pixelWidth -g pixelHeight "${file}"`, { encoding: 'utf8' })
-    const w = Number(out.match(/pixelWidth: (\d+)/)?.[1])
-    const h = Number(out.match(/pixelHeight: (\d+)/)?.[1])
-    return { w, h }
-  } catch {
-    return null
-  }
+const dims = async (page, file) => {
+  const buf = await readFile(file)
+  return page.evaluate(async (bytes) => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(bytes)]))
+    const dimensions = { w: bitmap.width, h: bitmap.height }
+    bitmap.close()
+    return dimensions
+  }, [...buf])
 }
 
 async function waitForServer(url, timeoutMs = 30000) {
@@ -97,8 +96,8 @@ try {
     for (let i = 0; i < 40 && !file; i++) { await sleep(200); file = await newest(OUT) }
     await sleep(200)
     const { size } = await stat(file)
-    const d = dims(file)
-    record('signature · 140x60 under 20KB', size <= 20 * 1024 && d?.w === 140 && d?.h === 60, `${size} B, ${d?.w}x${d?.h}`)
+    const d = await dims(page, file)
+    record('signature · 140x60 under 20KB', size <= 20 * 1000 && d?.w === 140 && d?.h === 60, `${size} B, ${d?.w}x${d?.h}`)
     await page.close()
   }
 
@@ -134,7 +133,7 @@ try {
     let file = null
     for (let i = 0; i < 40 && !file; i++) { await sleep(200); file = await newest(OUT) }
     await sleep(200)
-    const d = dims(file)
+    const d = await dims(page, file)
     const { size } = await stat(file)
     record(`${route} → ${w}x${h}`, d?.w === w && d?.h === h, `got ${d?.w}x${d?.h}, ${size} B`)
     await page.close()
@@ -147,12 +146,23 @@ try {
     const input = await page.$('input[type=file]')
     await input.uploadFile(path.join(FIX, 'big-photo.jpg'))
     await page.waitForFunction(() => document.body.innerText.includes('Download'), { timeout: 90000 })
+    const previousUrl = await page.$eval('img[alt="Resized output"]', (img) => img.src)
     await setNumber(page, 2, 30)
-    await page.waitForFunction(() => /Size: \d/.test(document.body.innerText), { timeout: 60000 })
-    await sleep(600)
-    const shown = await page.evaluate(() => (document.body.innerText.match(/Size: ([\d,]+) bytes/) || [])[1] ?? '')
-    const bytes = Number(shown.replace(/,/g, ''))
-    record('resize · 600x600 capped at 30KB', bytes > 0 && bytes <= 30 * 1024, `${shown} bytes`)
+    await page.waitForFunction(() => [...document.querySelectorAll('main button')]
+      .some((button) => button.textContent.includes('Download verified image') && button.disabled))
+    await page.waitForFunction((oldUrl) => {
+      const result = document.querySelector('img[alt="Resized output"]')
+      const download = [...document.querySelectorAll('main button')]
+        .find((button) => button.textContent.includes('Download verified image'))
+      return result?.src !== oldUrl && download && !download.disabled
+    }, { timeout: 60000 }, previousUrl)
+    const shown = await page.evaluate(() => (document.body.innerText.match(/Size: ([\d.]+ KB)/) || [])[1] ?? '')
+    await clickByText(page, 'Download')
+    let file = null
+    for (let i = 0; i < 40 && !file; i++) { await sleep(200); file = await newest(OUT) }
+    const { size } = await stat(file)
+    const d = await dims(page, file)
+    record('resize · 600x600 capped at 30KB', d.w === 600 && d.h === 600 && size <= 30_000 && Boolean(shown), `${size} bytes, shown as ${shown}`)
     await page.close()
   }
 

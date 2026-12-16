@@ -10,7 +10,7 @@
     "prerender": "node scripts/prerender.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "fixtures": "node scripts/make-fixtures.mjs",
+    "fixtures": "python3 scripts/make-fixtures.py",
     "test:e2e": "node scripts/e2e.mjs",
     "preview": "vite preview"
   },
