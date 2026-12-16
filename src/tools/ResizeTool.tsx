@@ -194,7 +194,7 @@ export default function ResizeTool({
 
         {result && (
           <div className="mt-6 flex flex-col md:flex-row gap-3 justify-center">
-            <button className={btnPrimary} onClick={() => downloadBlob(result.blob, `resized-${result.width}x${result.height}.${result.mimeType === 'image/png' ? 'png' : result.mimeType === 'image/webp' ? 'webp' : 'jpg'}`)}>
+            <button className={`${btnPrimary} disabled:cursor-wait disabled:opacity-50`} disabled={busy || (maxKB > 0 && result.bytes > kbDecimal(maxKB))} onClick={() => downloadBlob(result.blob, `resized-${result.width}x${result.height}.${result.mimeType === 'image/png' ? 'png' : result.mimeType === 'image/webp' ? 'webp' : 'jpg'}`)}>
               ⬇ Download verified image
             </button>
             <button className={btnGhost} onClick={() => { setFile(null); setResult(null); setError(''); setSrcUrl('') }}>Start over</button>

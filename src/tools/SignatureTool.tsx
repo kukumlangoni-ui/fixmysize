@@ -177,7 +177,8 @@ export default function SignatureTool() {
         {result && (
           <div className="mt-6 flex flex-col md:flex-row gap-3 justify-center">
             <button
-              className={btnPrimary}
+              className={`${btnPrimary} disabled:cursor-wait disabled:opacity-50`}
+              disabled={busy || (maxKB > 0 && result.bytes > kbDecimal(maxKB)) || (minKB > 0 && result.bytes < kbDecimal(minKB))}
               onClick={() => downloadBlob(result.blob, `signature-${result.width}x${result.height}.${result.mimeType === 'image/png' ? 'png' : 'jpg'}`)}
             >
               ⬇ Download validated file

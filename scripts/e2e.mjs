@@ -154,7 +154,7 @@ try {
     const ui = await page.evaluate(() => {
       const details = [...document.querySelectorAll('main summary')].find((el) => el.textContent === 'Exact file size')
       return {
-        size: document.querySelector('main').innerText.match(/within (\d+) KB limit/)?.[1],
+        size: document.querySelector('main').innerText.match(/within (\d+) KB limit/i)?.[1],
         hasUnits: /\d+(?:\.\d+)? (?:KB|MB)/.test(document.querySelector('main').innerText),
         closed: details?.parentElement.open === false,
         exact: Number(details?.parentElement.textContent.match(/([\d,]+) bytes/)?.[1]?.replaceAll(',', '')),

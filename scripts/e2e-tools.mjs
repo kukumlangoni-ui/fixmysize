@@ -146,9 +146,16 @@ try {
     const input = await page.$('input[type=file]')
     await input.uploadFile(path.join(FIX, 'big-photo.jpg'))
     await page.waitForFunction(() => document.body.innerText.includes('Download'), { timeout: 90000 })
+    const previousUrl = await page.$eval('img[alt="Resized output"]', (img) => img.src)
     await setNumber(page, 2, 30)
-    await page.waitForFunction(() => /Size: \d/.test(document.body.innerText), { timeout: 60000 })
-    await sleep(600)
+    await page.waitForFunction(() => [...document.querySelectorAll('main button')]
+      .some((button) => button.textContent.includes('Download verified image') && button.disabled))
+    await page.waitForFunction((oldUrl) => {
+      const result = document.querySelector('img[alt="Resized output"]')
+      const download = [...document.querySelectorAll('main button')]
+        .find((button) => button.textContent.includes('Download verified image'))
+      return result?.src !== oldUrl && download && !download.disabled
+    }, { timeout: 60000 }, previousUrl)
     const shown = await page.evaluate(() => (document.body.innerText.match(/Size: ([\d.]+ KB)/) || [])[1] ?? '')
     await clickByText(page, 'Download')
     let file = null

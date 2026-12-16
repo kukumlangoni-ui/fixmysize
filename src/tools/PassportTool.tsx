@@ -161,7 +161,7 @@ export default function PassportTool() {
 
         {result && !error && (
           <div className="mt-6 flex flex-col md:flex-row gap-3 justify-center">
-            <button className={btnPrimary} onClick={() => downloadBlob(result.blob, `passport-35x45mm-${dpi}dpi.jpg`)}>
+            <button className={`${btnPrimary} disabled:cursor-wait disabled:opacity-50`} disabled={busy || (maxKB > 0 && result.bytes > kbDecimal(maxKB))} onClick={() => downloadBlob(result.blob, `passport-35x45mm-${dpi}dpi.jpg`)}>
               ⬇ Download JPEG
             </button>
             <button className={btnGhost} onClick={() => { setFile(null); setResult(null); setError('') }}>Start over</button>
