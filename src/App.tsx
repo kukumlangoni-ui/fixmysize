@@ -326,7 +326,11 @@ function CompressPage({ path }: { path?: string } = {}) {
               role="button"
               tabIndex={0}
               onClick={() => inputRef.current?.click()}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && inputRef.current?.click()}
+              onKeyDown={(e) => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return
+                  e.preventDefault()
+                  if (!e.repeat) inputRef.current?.click()
+                }}
               className={`group border-2 border-dashed border-gray-300 hover:border-[#ed7120] rounded-3xl p-8 md:p-16 min-h-[250px] md:min-h-[300px] w-full max-w-3xl mx-auto flex flex-col items-center justify-center text-center cursor-pointer select-none relative overflow-hidden transition-all duration-300 ${
                 dragging
                   ? 'border-[#ed7120] bg-[#fff4ec] scale-[1.01] shadow-[0_0_40px_rgba(237,113,32,0.3)]'
@@ -396,9 +400,9 @@ function CompressPage({ path }: { path?: string } = {}) {
                       <div className="font-bold text-[#ed7120] text-base md:text-lg">{formatFileSize(result.blob.size)}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wide">Saved</div>
+                      <div className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wide">{result.blob.size > result.originalBytes ? 'Larger' : 'Saved'}</div>
                       <div className="font-semibold text-sm md:text-base">
-                        {((1 - result.blob.size / result.originalBytes) * 100).toFixed(0)}%
+                        {(Math.abs(1 - result.blob.size / result.originalBytes) * 100).toFixed(0)}%
                       </div>
                     </div>
                   </div>
