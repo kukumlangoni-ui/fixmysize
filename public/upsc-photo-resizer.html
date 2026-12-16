@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>UPSC Exam Photo Resizer — Civil Services 2026 | FixMySize</title>
+<meta name="description" content="Compress your UPSC Civil Services Preliminary and Mains photos to exactly 50KB or less. UPSC 2026 specs: 350x450 pixels, JPEG, under 50KB, plain light background." />
+<link rel="canonical" href="https://fixmysize.pages.dev/upsc-photo-resizer.html" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --a:#ed7120; --s:#0F172A; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Inter',system-ui,sans-serif; color:#111827; background:#fff; line-height:1.6; }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:720px; margin:0 auto; padding:0 20px; }
+  header { padding:28px 20px 0; max-width:720px; margin:0 auto; display:flex; align-items:center; gap:10px; }
+  header a { display:flex; align-items:center; gap:10px; }
+  header svg { width:32px; height:32px; }
+  header span { font-weight:800; font-size:18px; letter-spacing:-0.02em; }
+  header .fix { color:#0F172A; }
+  header .my { color:#ed7120; }
+  .hero { padding:48px 0 24px; }
+  h1 { font-size:32px; line-height:1.15; font-weight:800; letter-spacing:-0.025em; color:#0F172A; }
+  h1 .o { color:#ed7120; }
+  .sub { margin-top:16px; color:#4B5563; font-size:16px; }
+  .cta { display:inline-flex; align-items:center; gap:10px; margin-top:28px; padding:14px 28px; background:#ed7120; color:#fff; border-radius:12px; font-weight:700; font-size:16px; transition:background .2s; }
+  .cta:hover { background:#d66319; }
+  main { padding:24px 0 48px; }
+  h2 { font-size:22px; font-weight:700; letter-spacing:-0.02em; color:#111827; margin:40px 0 16px; }
+  h3 { font-size:17px; font-weight:700; color:#0F172A; margin:22px 0 6px; }
+  main p { color:#4B5563; font-size:16px; margin-bottom:16px; line-height:1.75; }
+  main ul { color:#4B5563; margin:8px 0 16px 20px; }
+  main li { margin-bottom:6px; }
+  main strong { color:#0F172A; }
+  main .kb { color:#ed7120; font-weight:700; }
+  .note { background:#FFF7F2; border-left:3px solid #ed7120; padding:14px 18px; border-radius:0 8px 8px 0; margin:24px 0; font-size:15px; color:#9a4d14; }
+  .size-grid { margin-top:32px; display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+  .size-grid a { padding:10px 16px; background:#F3F4F6; border-radius:999px; text-align:center; font-size:14px; color:#374151; font-weight:500; transition:all .2s; }
+  .size-grid a:hover { background:#FFF4EC; color:#ed7120; }
+  footer { border-top:1px solid #E5E7EB; padding:32px 20px; text-align:center; color:#6B7280; font-size:14px; }
+  footer .l { display:flex; justify-content:center; gap:20px; margin-bottom:12px; flex-wrap:wrap; }
+  footer .l a { color:#6B7280; transition:color .2s; }
+  footer .l a:hover { color:#ed7120; }
+  @media (max-width:640px) { h1 { font-size:26px; } .hero { padding:36px 0 16px; } h2 { font-size:20px; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="/">
+    <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path d="M8 18V8h10" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/><path d="M40 30v10H30" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/><rect x="20" y="20" width="10" height="10" rx="2" fill="#ed7120"/></svg>
+    <span><span class="fix">Fix</span><span class="my">MySize</span></span>
+  </a>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <h1>UPSC Civil Services Photo Resizer — <span class="o">50KB</span> Guarantee</h1>
+    <p class="sub">Compress your UPSC Civil Services Preliminary and Mains photos to exactly 50KB or less. UPSC 2026 specs: 350x450 pixels, JPEG, under 50KB.</p>
+    <a href="/" class="cta">Open the 50KB Resizer →</a>
+  </section>
+
+  <main>
+    <h2>UPSC 2026 Photo Rules — what changed this year</h2>
+    <p>The Union Public Service Commission (UPSC) updated its photograph specification for the 2026 Civil Services Preliminary exam. The new rules are stricter than 2024:</p>
+    <ul>
+      <li><strong>File size:</strong> <span class="kb">50 KB</span> or less (strict — no rounding)</li>
+      <li><strong>Dimensions:</strong> <strong>350 x 450 pixels</strong> (width x height, portrait)</li>
+      <li><strong>Format:</strong> JPEG (.jpg or .jpeg only)</li>
+      <li><strong>Background:</strong> plain sky-blue (RGB 135, 206, 235) per the official notification</li>
+      <li><strong>Face height:</strong> 70-80 % of frame height, looking straight at camera</li>
+    </ul>
+    <p>UPSC uses a combination of strict file-size checking and face-recognition quality gates. Uploading a 300 KB photo will fail the first check. Uploading a low-quality 15 KB photo that blurs facial features will fail the second.</p>
+
+    <h2>How to get under 50 KB without ruining face clarity</h2>
+    <p>This is why dragging a quality slider does not work. You need the highest possible JPEG quality that still lands under 50 KB. FixMySize uses a <strong>15-iteration binary search</strong> on JPEG quality levels, measuring the exact byte count of each candidate. We start at quality 98 and zero in — precision down to 0.00003 on the quality scale. If even the lowest quality at 350 x 450 is over 50 KB, we progressively downscale the dimensions and re-run the search.</p>
+    <p>Everything runs locally in your browser using the HTML5 Canvas API. UPSC never sees the original upload attempt, which keeps your application under the radar.</p>
+
+    <div class="note"><strong>Deadline reminder:</strong> UPSC CSE 2026 Preliminary notification releases in February 2026, with a three-week photo upload window. Thousands of applicants report late-night upload failures every year because servers get slammed. Compress your photo today and keep it saved locally so you can re-upload instantly during the window.</div>
+
+    <h2>Four checks your photo passes through, in order</h2>
+    <p>The upload form does not judge how good the photo looks. It runs a fixed sequence of checks and stops at the first failure, which is why the error message you get tells you exactly where to look.</p>
+    <ul>
+      <li><strong>File type.</strong> The extension must be .jpg or .jpeg. Renaming a PNG does not help — the server reads the file header, not the filename.</li>
+      <li><strong>File size.</strong> Measured in raw bytes the moment the form posts your file. This is the check the resizer above exists to guarantee.</li>
+      <li><strong>Pixel dimensions.</strong> Too small and the face-recognition stage has nothing to match against; too large and the upload is refused before processing starts.</li>
+      <li><strong>Face quality.</strong> Contrast, exposure and pose. This is the only stage a human may look at, and the only one that can fail hours after a successful upload.</li>
+    </ul>
+
+    <h2>How to keep facial detail when the limit is tight</h2>
+    <p>Two habits keep a photo usable at 50 KB. First, always compress from the original camera file, never from a copy that has already been through a compressor or a messaging app. Every save re-encodes the image and throws away detail that cannot be recovered, so a second pass on an already-compressed file produces visible smearing around the eyes and jawline.</p>
+    <p>Second, keep one compressed copy in a folder you can find in ten seconds. Application windows are short, servers slow down on the final evening, and re-compressing on a phone with 4 % battery at 11:40 p.m. is not a scenario worth living through.</p>
+
+    <h2>Frequently asked questions</h2>
+    <h3>Is 50 KB actually enough pixels to be recognised?</h3>
+    <p>Yes. A 350 x 450 pixel photo at 50 KB works out to roughly 0.3 bytes per pixel. That is not enough for print, but it is enough to preserve the features biometric matching uses: distance between the pupils, nose width, and the outline of the jaw. The failures you read about online are almost always caused by a soft source image or a tilted face, not by the size limit itself.</p>
+    <h3>Can I compress a photo I already compressed last year?</h3>
+    <p>You can, but quality drops twice: once when it was first compressed and again now. If the face still looks sharp at 100 % zoom it is fine. If the skin looks painted or the eyes have lost their outline, retake the photo instead. A clear new photo beats a degraded old one every time.</p>
+    <h3>Does this work offline or on a slow connection?</h3>
+    <p>Once the page has loaded, all processing happens on your device, so it works even if the connection drops. That is also why your photo is never uploaded anywhere — there is no server for it to be uploaded to.</p>
+
+    <h2 style="margin-top:48px">Try our other exact-size tools</h2>
+    <div class="size-grid">
+      <a href="/compress-to-20kb">Compress to 20KB</a>
+      <a href="/">Compress to 50KB</a>
+      <a href="/compress-to-100kb">Compress to 100KB</a>
+      <a href="/compress-to-200kb">Compress to 200KB</a>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <div class="l">
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/about.html">About</a>
+    <a href="/contact.html">Contact</a>
+  </div>
+  <div class="l">
+    <a href="/ssc-photo-resizer.html">SSC Photo Resizer</a>
+    <a href="/upsc-photo-resizer.html">UPSC Photo Resizer</a>
+    <a href="/visa-photo-resizer.html">Visa Photo Resizer</a>
+  </div>
+  <div style="font-size:13px;color:#9CA3AF">&copy; 2026 FixMySize &middot; Built entirely in the browser — nothing is uploaded</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Every route is a real prerendered HTML file (multi-entry Vite build), so no
+# SPA catch-all rewrite is needed. Cloudflare Pages serves /compress-to-20kb
+# from compress-to-20kb.html automatically.

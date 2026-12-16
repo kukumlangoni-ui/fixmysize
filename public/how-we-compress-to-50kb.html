@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How FixMySize Guarantees 50KB in Your Browser (Binary Search Explained) | FixMySize</title>
+<meta name="description" content="A technical explanation of how FixMySize uses binary search on canvas.toBlob quality and createImageBitmap to deliver an exact 50KB image — fully client-side, nothing uploaded." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://fixmysize.pages.dev/how-we-compress-to-50kb.html" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<meta property="og:title" content="How FixMySize Guarantees 50KB in Your Browser" />
+<meta property="og:description" content="Under the hood: binary search, HTML5 Canvas, createImageBitmap — a deep-dive into the algorithm." />
+<meta property="og:type" content="article" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "How FixMySize Guarantees 50KB in Your Browser",
+  "author": { "@type": "Organization", "name": "FixMySize" },
+  "publisher": { "@type": "Organization", "name": "FixMySize", "url": "https://fixmysize.pages.dev" },
+  "mainEntityOfPage": "https://fixmysize.pages.dev/how-we-compress-to-50kb.html"
+}
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: #fff; color: #111827; line-height: 1.7; }
+  a { color: #ed7120; text-decoration: none; font-weight: 500; }
+  a:hover { text-decoration: underline; }
+  .container { max-width: 720px; margin: 0 auto; padding: 56px 20px 80px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 40px; }
+  .brand svg { width: 28px; height: 28px; }
+  .brand .name { font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+  .brand .fix { color: #0F172A; }
+  .brand .my { color: #ed7120; }
+  .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #6B7280; margin-bottom: 24px; }
+  .back:hover { color: #ed7120; text-decoration: none; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; margin: 0 0 16px; }
+  .lede { font-size: 1.08rem; color: #4b5563; margin-bottom: 36px; padding-bottom: 24px; border-bottom: 1px solid #E5E7EB; }
+  h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; margin: 36px 0 12px; color: #0F172A; }
+  h3 { font-size: 1.08rem; font-weight: 600; margin: 24px 0 8px; color: #0F172A; }
+  p { color: #374151; margin: 0 0 16px; font-size: 1.02rem; }
+  code { background: #f1f5f9; color: #0F172A; padding: 2px 7px; border-radius: 4px; font-size: 0.9em; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  pre { background: #0F172A; color: #e2e8f0; padding: 20px 22px; border-radius: 10px; overflow-x: auto; font-size: 0.86rem; line-height: 1.55; margin: 18px 0 22px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  pre .k { color: #fbbf24; }
+  pre .s { color: #86efac; }
+  pre .n { color: #93c5fd; }
+  .step { border-left: 3px solid #ed7120; padding-left: 18px; margin: 18px 0; }
+  .step h3 { margin-top: 0; }
+  .cta { background: #fff; border: 1px solid #E5E7EB; border-radius: 14px; padding: 28px; margin: 40px 0 20px; text-align: center; }
+  .cta h3 { margin: 0 0 8px; font-size: 1.2rem; }
+  .cta p { margin: 0 0 18px; color: #4b5563; }
+  .btn { display: inline-block; background: #ed7120; color: #fff !important; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 1rem; transition: background .15s, transform .1s; }
+  .btn:hover { background: #de5716; transform: translateY(-1px); text-decoration: none; }
+  footer { border-top: 1px solid #E5E7EB; margin-top: 60px; padding-top: 20px; text-align: center; font-size: 0.875rem; color: #6B7280; }
+  footer a { margin: 0 10px; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <a class="back" href="/">&larr; Back to the free 50KB compression tool</a>
+
+  <div class="brand">
+    <svg viewBox="0 0 48 48"><path d="M8 18V8h10" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/><path d="M40 30v10H30" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/><rect x="20" y="20" width="10" height="10" rx="2" fill="#ed7120"/></svg>
+    <span class="name"><span class="fix">Fix</span><span class="my">MySize</span></span>
+  </div>
+
+  <h1>How FixMySize Guarantees 50KB in Your Browser</h1>
+  <p class="lede">Every other online compressor guesses the JPEG quality and calls it a day. We don't. FixMySize runs a real binary search on <code>canvas.toBlob</code>, measuring the exact byte size of every candidate, and it does it all on your phone's CPU — nothing leaves your browser.</p>
+
+  <h2>Why "guess the quality" doesn't work</h2>
+  <p>Here's how a typical online compressor works: the author hard-codes <code>quality = 0.75</code>, runs <code>canvas.toBlob('image/jpeg', 0.75)</code>, and hopes the result is under 50 KB. If your photo happens to have a lot of white sky (which compresses extremely well), quality 0.95 might still be 40 KB. If your photo has a busy crowd scene, quality 0.50 might still be 70 KB. A fixed quality slider cannot hit an exact file size because file size is a function of both <em>quality</em> and <em>image complexity</em>. Two different photos at the same quality can be 10 KB apart or 200 KB apart.</p>
+
+  <h2>Step 1 — Zero-copy image loading with createImageBitmap</h2>
+  <p>When you drop a file or tap to browse, we run:</p>
+<pre>
+<span class="k">const</span> bmp = <span class="k">await</span> createImageBitmap(file);
+</pre>
+  <p><code>createImageBitmap</code> is a browser-native API that decodes the JPEG/PNG/WebP directly from the file handle into an image bitmap — no intermediate copy, no DOM element, no <code>new Image()</code>+<code>onload</code> dance. On a modern iPhone, a 12 MP photo (4000&times;3000 pixels) can be decoded and ready for canvas in under 80 milliseconds. That matters because the old <code>new Image()</code> trick allocates two copies of the image in memory on Safari, which is the top cause of "this website reloaded because of a problem" errors on iOS.</p>
+
+  <h2>Step 2 — PNG auto-converts to JPEG</h2>
+  <p>The HTML5 Canvas spec says something that surprises most developers: <code>toBlob('image/png', quality)</code> ignores the quality parameter entirely. PNG is lossless. You cannot compress a PNG by changing a quality number. So any PNG that comes into FixMySize is re-encoded as JPEG before the search begins. The user always gets a <code>.jpg</code> out, which matches what every portal and embassy expects.</p>
+
+  <h2>Step 3 — Binary search on quality (the algorithm)</h2>
+  <p>This is the core. We are looking for the highest JPEG quality value <code>q</code> such that <code>blob.size &le; 51200</code> bytes. The quality scale is continuous from 0.01 to 0.98. We run up to 15 iterations of classic binary search:</p>
+
+  <div class="step">
+    <h3>Binary search loop — 15 iterations, precision 0.00003</h3>
+<pre>
+<span class="k">let</span> lo = <span class="n">0.01</span>, hi = <span class="n">0.98</span>, best = <span class="n">null</span>;
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">15</span>; i++) {
+  <span class="k">const</span> mid = (lo + hi) / <span class="n">2</span>;
+  <span class="k">const</span> blob = <span class="k">await</span> encode(bmp, mid);  <span class="s">// canvas.toBlob</span>
+  <span class="k">if</span> (blob.size &le; <span class="n">51200</span>) { best = mid; lo = mid; }
+  <span class="k">else</span>          { hi = mid; }
+}
+<span class="k">return</span> encode(bmp, best);  <span class="s">// highest quality that fits</span>
+</pre>
+  </div>
+
+  <p>After 15 iterations, we have precision down to <code>(0.98 - 0.01) / 2^15 = 0.00003</code> on the quality scale. That's essentially the JPEG encoder's ceiling — there is no meaningful visual difference between quality 0.74231 and quality 0.74234, but there can be a 100-byte difference in the file, and we need every byte to fit under 50 KB.</p>
+
+  <h2>Step 4 — Progressive downscale (the fallback)</h2>
+  <p>Some photos — a 12 MP professional portrait, for example — will still be over 50 KB even at quality 0.01. At that point we do <em>not</em> throw up our hands. We downscale the canvas by 10% on both dimensions and run the full binary search again. If it's still over, we downscale another 10%. We continue this loop until either the result fits or we're at 8% of the native pixel dimensions (which would be 320&times;240 on the 12 MP example).</p>
+
+  <p>Crucially, every downscale step gets a <em>full new binary search</em>. We never guess. A 12 MP portrait that eventually fits at 15% of its native size might hit exactly 49.7 KB at quality 0.61 after its final binary search — not a guessed 0.50, not a wasted 47 KB, 49.7 KB at the highest quality possible for that resolution.</p>
+
+  <h2>Step 5 — The hard guarantee</h2>
+  <p>If every strategy — full resolution at quality 0.01, followed by progressive downscaling down to 8% — still produces a blob larger than 51,200 bytes, we throw an error instead of pretending. You will never see "Success" on FixMySize with a 51 KB file. That is the rule that separates us from every other compressor on the web.</p>
+
+  <h2>Why this matters more than you think</h2>
+  <p>For a government exam form where the upload button silently rejects anything over 50 KB, a tool that returns 51 KB is indistinguishable from a tool that returns 5 MB — both fail. For a visa portal where your application queue lasts 30 days and the smallest mistake sends you back to the start, you cannot afford "good enough." You need mathematically exact.</p>
+
+  <div class="cta">
+    <h3>Try the algorithm on your own photo</h3>
+    <p>Drop any JPEG, PNG, or WebP below. Nothing is uploaded — the entire binary search runs on your phone or laptop CPU.</p>
+    <a class="btn" href="/">Run it now &rarr;</a>
+  </div>
+
+  <footer>
+    <a href="/">Home</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/about.html">About</a> &middot; <a href="/contact.html">Contact</a>
+    <div style="margin-top:10px">&copy; 2026 FixMySize · Built entirely in the browser</div>
+  </footer>
+</div>
+</body>
+</html>

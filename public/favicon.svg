@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Orange rounded-square background -->
+  <rect width="64" height="64" rx="14" fill="#ed7120"/>
+  <!-- Dark slate crop viewfinder: top-left bracket -->
+  <path d="M16 22V16h6" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Dark slate crop viewfinder: bottom-right bracket -->
+  <path d="M48 42v6h-6" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Small dark corner ticks -->
+  <path d="M16 16h14M16 16v14" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  <path d="M48 48H34M48 48V34" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  <!-- White "exact fit" marker in center -->
+  <rect x="27" y="27" width="10" height="10" rx="2" fill="#fff"/>
+</svg>
