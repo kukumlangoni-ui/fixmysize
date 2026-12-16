@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
+import { CookieBanner, Footer, Header } from './components/Layout'
+import SignatureTool from './tools/SignatureTool'
+import ResizeTool from './tools/ResizeTool'
+import PassportTool from './tools/PassportTool'
+import PrintSheetTool from './tools/PrintSheetTool'
 
 // ———————————————————————————————————————————————————————
 // Route config — detect target size from URL pathname.
@@ -186,7 +191,7 @@ async function compressToExactKB(file: File, target: number): Promise<Result> {
 // ———————————————————————————————————————————————————————
 // UI
 // ———————————————————————————————————————————————————————
-function App({ path }: { path?: string } = {}) {
+function CompressPage({ path }: { path?: string } = {}) {
   const route = detectRoute(path)
   const [status, setStatus] = useState<Status>('idle')
   const [progress, setProgress] = useState('')
@@ -194,7 +199,6 @@ function App({ path }: { path?: string } = {}) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [result, setResult] = useState<Result | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [cookieVisible, setCookieVisible] = useState(false)
   const [strictBytes, setStrictBytes] = useState(false)
   const dragCounter = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -209,17 +213,6 @@ function App({ path }: { path?: string } = {}) {
     const meta = document.querySelector('meta[name="description"]')
     if (meta) meta.setAttribute('content', route.description)
   }, [route.title, route.description])
-
-  // Show cookie banner on first visit (GDPR)
-  useEffect(() => {
-    const seen = localStorage.getItem('fms_cookie_seen')
-    if (!seen) setCookieVisible(true)
-  }, [])
-
-  const acceptCookies = () => {
-    localStorage.setItem('fms_cookie_seen', '1')
-    setCookieVisible(false)
-  }
 
   const handleFile = useCallback(async (f: File) => {
     if (!f.type.startsWith('image/')) {
@@ -331,28 +324,7 @@ function App({ path }: { path?: string } = {}) {
 
   return (
     <div className="min-h-screen bg-white text-[#111827] overflow-x-hidden">
-      {/* Header — absolutely positioned top-left, transparent background */}
-      <header className="absolute top-4 md:top-6 left-4 md:left-6 z-40">
-        <div className="flex items-center gap-2.5">
-          {/* Premium inline SVG brand mark: crop viewfinder + exact-fit marker */}
-          <svg width="36" height="36" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="FixMySize logo">
-            {/* Top-left L bracket */}
-            <path d="M8 18V8h10" fill="none" stroke="#0F172A" strokeWidth="3.5" strokeLinecap="round"/>
-            {/* Bottom-right L bracket */}
-            <path d="M40 30v10H30" fill="none" stroke="#0F172A" strokeWidth="3.5" strokeLinecap="round"/>
-            {/* Top-left corner tick */}
-            <path d="M8 8h18M8 8v18" fill="none" stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" opacity="0.55"/>
-            {/* Bottom-right corner tick */}
-            <path d="M40 40H22M40 40V22" fill="none" stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" opacity="0.55"/>
-            {/* Orange exact-fit target square */}
-            <rect x="20" y="20" width="10" height="10" rx="2" fill="#ed7120"/>
-          </svg>
-          {/* Wordmark: Fix (slate) + MySize (orange) */}
-          <span className="font-extrabold text-xl md:text-[22px] tracking-tight leading-none">
-            <span className="text-[#0F172A]">Fix</span><span className="text-[#ed7120]">MySize</span>
-          </span>
-        </div>
-      </header>
+      <Header />
 
       {/* Spacer so absolute header doesn't overlap H1 on mobile */}
       <div className="h-16 md:h-20" />
@@ -698,44 +670,55 @@ function App({ path }: { path?: string } = {}) {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="max-w-5xl mx-auto px-4 md:px-8 py-10 border-t border-[#E5E7EB] text-center">
-        <div className="flex justify-center gap-4 md:gap-6 text-sm text-gray-500 mb-3 flex-wrap">
-          <a href="/privacy" className="hover:text-[#ed7120] transition-colors">Privacy</a>
-          <a href="/terms" className="hover:text-[#ed7120] transition-colors">Terms</a>
-          <a href="/about" className="hover:text-[#ed7120] transition-colors">About</a>
-          <a href="/contact" className="hover:text-[#ed7120] transition-colors">Contact</a>
-        </div>
-        <div className="flex justify-center gap-4 md:gap-5 text-xs text-gray-400 mb-3 flex-wrap">
-          <a href="/ssc-photo-requirements" className="hover:text-[#ed7120] transition-colors">SSC &amp; UPSC Guide</a>
-          <a href="/visa-photo-sizes" className="hover:text-[#ed7120] transition-colors">Visa Photo Sizes</a>
-          <a href="/how-we-compress-to-50kb" className="hover:text-[#ed7120] transition-colors">How It Works</a>
-        </div>
-        <div className="text-xs md:text-sm text-gray-500">
-          © {new Date().getFullYear()} FixMySize · Built entirely in the browser — nothing is uploaded
-        </div>
-      </footer>
+      <Footer />
 
-      {/* Cookie Consent banner (GDPR) */}
-      {cookieVisible && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#E5E7EB] shadow-lg px-4 py-3 z-50">
-          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center gap-3">
-            <div className="text-sm text-[#111827] flex-1">
-              We use cookies to ensure this site works correctly and for basic
-              analytics. By continuing you agree to our{' '}
-              <a href="/privacy" className="text-[#ed7120] font-medium">Privacy Policy</a>.
-            </div>
-            <button
-              onClick={acceptCookies}
-              className="px-5 py-2 bg-[#ed7120] hover:bg-[#de5716] text-white rounded-lg text-sm font-semibold transition-colors"
-            >
-              Accept
-            </button>
-          </div>
-        </div>
-      )}
+      <CookieBanner />
     </div>
   )
 }
 
-export default App
+// ———————————————————————————————————————————————————————
+// Router — one bundle, one component per route. Cloudflare Pages serves the
+// matching prerendered HTML file, so this only has to pick the right UI.
+// ———————————————————————————————————————————————————————
+const TOOLS: Record<string, () => JSX.Element> = {
+  '/signature-under-20kb': () => <SignatureTool />,
+  '/resize-image': () => <ResizeTool />,
+  '/resize-to-600x600': () => (
+    <ResizeTool
+      kind="600"
+      defaultWidth={600}
+      defaultHeight={600}
+      h1={<>Resize to <span className="text-[#ed7120]">600 × 600</span> pixels</>}
+      sub="A square 600 × 600 output for US visa photos, profile systems and anywhere a square frame is required. Crop instead of stretching, and cap the bytes if the form asks for it."
+    />
+  ),
+  '/resize-to-200x230': () => (
+    <ResizeTool
+      kind="200x230"
+      defaultWidth={200}
+      defaultHeight={230}
+      h1={<>Resize to <span className="text-[#ed7120]">200 × 230</span> pixels</>}
+      sub="A tall portrait preset used by several Indian examination forms. Set the numbers your own notice prints — nothing here is locked to 200 × 230."
+    />
+  ),
+  '/resize-to-1080x1350': () => (
+    <ResizeTool
+      kind="1080x1350"
+      defaultWidth={1080}
+      defaultHeight={1350}
+      h1={<>Resize to <span className="text-[#ed7120]">1080 × 1350</span> pixels</>}
+      sub="The 4:5 portrait crop used by Instagram feed posts. Export at full width so the frame you see here is the frame your audience sees."
+    />
+  ),
+  '/passport-photo-35x45mm': () => <PassportTool />,
+  '/passport-photo-print-sheet': () => <PrintSheetTool />,
+}
+
+export default function App({ path }: { path?: string } = {}) {
+  const raw = path ?? (typeof window !== 'undefined' ? window.location.pathname : '/')
+  const clean = raw.replace(/\/$/, '') || '/'
+  const tool = TOOLS[clean]
+  if (tool) return tool()
+  return <CompressPage path={path} />
+}

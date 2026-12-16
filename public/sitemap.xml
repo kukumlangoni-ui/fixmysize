@@ -15,4 +15,11 @@
   <url><loc>https://fixmysize.pages.dev/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://fixmysize.pages.dev/about</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://fixmysize.pages.dev/contact</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://fixmysize.pages.dev/signature-under-20kb</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://fixmysize.pages.dev/resize-image</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://fixmysize.pages.dev/resize-to-600x600</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://fixmysize.pages.dev/resize-to-200x230</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://fixmysize.pages.dev/resize-to-1080x1350</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://fixmysize.pages.dev/passport-photo-35x45mm</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://fixmysize.pages.dev/passport-photo-print-sheet</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>
