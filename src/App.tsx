@@ -78,111 +78,126 @@ interface Result {
 // re-runs quality search at every downscale level.
 // GUARANANTEES blob.size <= TARGET_BYTES or throws.
 // ———————————————————————————————————————————————————————
-async function compressToExactKB(file: File, target: number): Promise<Result> {
+async function compressToExactKB(file: File, target: number, signal: AbortSignal): Promise<Result> {
   const targetBytes = target
 
   // 1. Decode image — zero-copy, memory-safe on mobile (iPhone 12MP+)
+  signal.throwIfAborted()
   const bmp = await createImageBitmap(file)
+  const canvas = document.createElement('canvas')
+  let preparedWidth = 0
+  let preparedHeight = 0
+  try {
+    signal.throwIfAborted()
 
-  // 2. Force JPEG for PNG — PNG's quality param is lossless (no effect),
-  //    so PNG can never reach 50 KB by quality alone. We convert on canvas.
-  const sourceIsPng = file.type === 'image/png'
-  const mimeType = sourceIsPng ? 'image/jpeg'
-                 : file.type === 'image/webp' ? 'image/webp'
-                 : 'image/jpeg'
+    // 2. Force JPEG for PNG — PNG's quality param is lossless (no effect),
+    //    so PNG can never reach 50 KB by quality alone. We convert on canvas.
+    const sourceIsPng = file.type === 'image/png'
+    const mimeType = sourceIsPng ? 'image/jpeg'
+                   : file.type === 'image/webp' ? 'image/webp'
+                   : 'image/jpeg'
 
-  let w = bmp.width
-  let h = bmp.height
-  let downscaled = false
+    let w = bmp.width
+    let h = bmp.height
+    let downscaled = false
 
-  // Encode helper — always produces a fresh canvas of the given dimensions.
-  // For JPEG/WebP we paint a white background first (no transparency).
-  const encode = async (width: number, height: number, q: number): Promise<Blob> => {
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const ctx = canvas.getContext('2d')!
-    // Always paint white background — we only produce JPEG or WebP now.
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, width, height)
-    ctx.drawImage(bmp, 0, 0, width, height)
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (b) => (b ? resolve(b) : reject(new Error('Image encoding failed'))),
-        mimeType,
-        q,
-      )
-    })
-  }
-
-  // Run one quality binary search at fixed dimensions.
-  // Returns the BEST blob (highest quality) that fits, or the lowest-quality
-  // blob if ALL results were oversize — caller decides what to do then.
-  const binarySearchQuality = async (
-    width: number,
-    height: number,
-  ): Promise<{ blob: Blob; quality: number; bestUnder: boolean }> => {
-    let lo = MIN_QUALITY
-    let hi = MAX_QUALITY
-
-    // Start high — this is our fallback if every candidate is oversize
-    let blob = await encode(width, height, hi)
-
-    for (let i = 0; i < BINARY_ITERATIONS; i++) {
-      const mid = (lo + hi) / 2
-      const candidate = await encode(width, height, mid)
-      if (candidate.size <= targetBytes) {
-        blob = candidate
-        lo = mid // try higher quality
-      } else {
-        hi = mid // go lower
+    // Reuse the prepared pixels across quality attempts at the same dimensions.
+    // For JPEG/WebP we paint a white background first (no transparency).
+    const encode = async (width: number, height: number, q: number): Promise<Blob> => {
+      signal.throwIfAborted()
+      if (preparedWidth !== width || preparedHeight !== height) {
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')!
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, width, height)
+        ctx.drawImage(bmp, 0, 0, width, height)
+        preparedWidth = width
+        preparedHeight = height
       }
-      if (hi - lo < 0.0005) break
+      return await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error('Image encoding failed'))),
+          mimeType,
+          q,
+        )
+      })
     }
 
-    const quality = (lo + hi) / 2
-    const bestUnder = blob.size <= targetBytes
-    return { blob, quality, bestUnder }
-  }
+    // Run one quality binary search at fixed dimensions.
+    // Returns the BEST blob (highest quality) that fits, or the lowest-quality
+    // blob if ALL results were oversize — caller decides what to do then.
+    const binarySearchQuality = async (
+      width: number,
+      height: number,
+    ): Promise<{ blob: Blob; quality: number; bestUnder: boolean }> => {
+      let lo = MIN_QUALITY
+      let hi = MAX_QUALITY
 
-  // 3. Phase 1 — binary search on quality at native dimensions
-  let { blob, quality, bestUnder } = await binarySearchQuality(w, h)
+      // Start high — this is our fallback if every candidate is oversize
+      let blob = await encode(width, height, hi)
 
-  // 4. Phase 2 — if still oversize, progressively downscale (10 % each step)
-  //    AND re-run the full quality binary search at EVERY new dimension.
-  //    This is what guarantees precision — a fixed quality like 0.85 would
-  //    under-fit (bad quality) or overshoot (still > 50 KB).
-  let scale = SCALE_STEP
-  while (!bestUnder && scale > MIN_SCALE) {
-    downscaled = true
-    const nw = Math.max(1, Math.floor(w * scale))
-    const nh = Math.max(1, Math.floor(h * scale))
-    const result = await binarySearchQuality(nw, nh)
-    blob = result.blob
-    quality = result.quality
-    bestUnder = result.bestUnder
-    w = nw
-    h = nh
-    scale *= SCALE_STEP
-  }
+      for (let i = 0; i < BINARY_ITERATIONS; i++) {
+        const mid = (lo + hi) / 2
+        const candidate = await encode(width, height, mid)
+        if (candidate.size <= targetBytes) {
+          blob = candidate
+          lo = mid // try higher quality
+        } else {
+          hi = mid // go lower
+        }
+        if (hi - lo < 0.0005) break
+      }
 
-  // 5. STRICT GUARANTEE — never return success if we're still over target.
-  //    This is the hard rule that separates us from iLovePDF / Squoosh.
-  if (blob.size > targetBytes) {
-    throw new Error(
-      `Could not compress this image to ${formatFileSize(targetBytes)}. ` +
-      `Please start with a smaller source file (max 25 MB works best).`,
-    )
-  }
+      const quality = (lo + hi) / 2
+      const bestUnder = blob.size <= targetBytes
+      return { blob, quality, bestUnder }
+    }
 
-  return {
-    blob,
-    url: URL.createObjectURL(blob),
-    quality: +quality.toFixed(2),
-    originalName: file.name,
-    originalBytes: file.size,
-    downscaled,
-    mimeType: blob.type,
+    // 3. Phase 1 — binary search on quality at native dimensions
+    let { blob, quality, bestUnder } = await binarySearchQuality(w, h)
+
+    // 4. Phase 2 — if still oversize, progressively downscale (10 % each step)
+    //    AND re-run the full quality binary search at EVERY new dimension.
+    //    This is what guarantees precision — a fixed quality like 0.85 would
+    //    under-fit (bad quality) or overshoot (still > 50 KB).
+    let scale = SCALE_STEP
+    while (!bestUnder && scale > MIN_SCALE) {
+      downscaled = true
+      const nw = Math.max(1, Math.floor(w * scale))
+      const nh = Math.max(1, Math.floor(h * scale))
+      const result = await binarySearchQuality(nw, nh)
+      blob = result.blob
+      quality = result.quality
+      bestUnder = result.bestUnder
+      w = nw
+      h = nh
+      scale *= SCALE_STEP
+    }
+
+    // 5. STRICT GUARANTEE — never return success if we're still over target.
+    //    This is the hard rule that separates us from iLovePDF / Squoosh.
+    if (blob.size > targetBytes) {
+      throw new Error(
+        `Could not compress this image to ${formatFileSize(targetBytes)}. ` +
+        `Please start with a smaller source file (max 25 MB works best).`,
+      )
+    }
+
+    signal.throwIfAborted()
+    return {
+      blob,
+      url: URL.createObjectURL(blob),
+      quality: +quality.toFixed(2),
+      originalName: file.name,
+      originalBytes: file.size,
+      downscaled,
+      mimeType: blob.type,
+    }
+  } finally {
+    bmp.close()
+    canvas.width = 0
+    canvas.height = 0
   }
 }
 
@@ -199,6 +214,10 @@ function CompressPage({ path }: { path?: string } = {}) {
   const [dragging, setDragging] = useState(false)
   const dragCounter = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const activeCompression = useRef<AbortController | null>(null)
+  useEffect(() => () => activeCompression.current?.abort(), [])
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
+  useEffect(() => () => { if (result) URL.revokeObjectURL(result.url) }, [result])
 
   const targetBytes = kbDecimal(route.sizeKB)
 
@@ -210,6 +229,9 @@ function CompressPage({ path }: { path?: string } = {}) {
   }, [route.title, route.description])
 
   const handleFile = useCallback(async (f: File) => {
+    activeCompression.current?.abort()
+    setPreviewUrl(null)
+    setResult(null)
     if (!f.type.startsWith('image/')) {
       setStatus('error')
       setProgress('Please choose an image file (JPG, PNG, or WebP).')
@@ -221,19 +243,27 @@ function CompressPage({ path }: { path?: string } = {}) {
       setProgress('File too large — please use images under 25 MB.')
       return
     }
+    const controller = new AbortController()
+    activeCompression.current = controller
     setFile(f)
     setPreviewUrl(URL.createObjectURL(f))
-    setResult(null)
     setStatus('compressing')
     setProgress('Decoding image…')
     try {
       setProgress('Running binary-search compression…')
-      const r = await compressToExactKB(f, targetBytes)
+      const r = await compressToExactKB(f, targetBytes, controller.signal)
+      if (controller.signal.aborted) {
+        URL.revokeObjectURL(r.url)
+        return
+      }
       setResult(r)
       setStatus('done')
     } catch (e) {
+      if (controller.signal.aborted) return
       setStatus('error')
       setProgress(e instanceof Error ? e.message : 'Something went wrong')
+    } finally {
+      if (activeCompression.current === controller) activeCompression.current = null
     }
   }, [targetBytes])
 
@@ -279,8 +309,7 @@ function CompressPage({ path }: { path?: string } = {}) {
   }
 
   const reset = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-    if (result) URL.revokeObjectURL(result.url)
+    activeCompression.current?.abort()
     setFile(null); setPreviewUrl(null); setResult(null); setStatus('idle'); setProgress('')
   }
 
