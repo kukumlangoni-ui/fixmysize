@@ -70,8 +70,7 @@ export function CookieBanner() {
     <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#E5E7EB] shadow-lg px-4 py-3 z-50">
       <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center gap-3">
         <div className="text-sm text-[#111827] flex-1">
-          We use cookies to ensure this site works correctly and for basic analytics. By
-          continuing you agree to our <a href="/privacy" className="text-[#ed7120] font-medium">Privacy Policy</a>.
+          FixMySize remembers when you dismiss this notice in your browser. See our <a href="/privacy" className="text-[#ed7120] font-medium">Privacy Policy</a>.
         </div>
         <button
           onClick={() => {
@@ -80,7 +79,7 @@ export function CookieBanner() {
           }}
           className="px-5 py-2 bg-[#ed7120] hover:bg-[#de5716] text-white rounded-lg text-sm font-semibold transition-colors"
         >
-          Accept
+          Got it
         </button>
       </div>
     </div>
