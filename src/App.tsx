@@ -216,9 +216,17 @@ function CompressPage({ path }: { path?: string } = {}) {
   const dragCounter = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const activeCompression = useRef<AbortController | null>(null)
-  useEffect(() => () => activeCompression.current?.abort(), [])
-  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
-  useEffect(() => () => { if (result) URL.revokeObjectURL(result.url) }, [result])
+  const previewResource = useRef<string | null>(null)
+  const resultResource = useRef<string | null>(null)
+  const releaseResources = useCallback(() => {
+    activeCompression.current?.abort()
+    activeCompression.current = null
+    if (previewResource.current) URL.revokeObjectURL(previewResource.current)
+    if (resultResource.current) URL.revokeObjectURL(resultResource.current)
+    previewResource.current = null
+    resultResource.current = null
+  }, [])
+  useEffect(() => releaseResources, [releaseResources])
 
   const targetBytes = kbDecimal(route.sizeKB)
 
@@ -230,7 +238,7 @@ function CompressPage({ path }: { path?: string } = {}) {
   }, [route.title, route.description])
 
   const handleFile = useCallback(async (f: File) => {
-    activeCompression.current?.abort()
+    releaseResources()
     setPreviewUrl(null)
     setResult(null)
     if (!f.type.startsWith('image/')) {
@@ -247,7 +255,8 @@ function CompressPage({ path }: { path?: string } = {}) {
     const controller = new AbortController()
     activeCompression.current = controller
     setFile(f)
-    setPreviewUrl(URL.createObjectURL(f))
+    previewResource.current = URL.createObjectURL(f)
+    setPreviewUrl(previewResource.current)
     setStatus('compressing')
     setProgress('Decoding image…')
     try {
@@ -257,6 +266,7 @@ function CompressPage({ path }: { path?: string } = {}) {
         URL.revokeObjectURL(r.url)
         return
       }
+      resultResource.current = r.url
       setResult(r)
       setStatus('done')
     } catch (e) {
@@ -266,7 +276,7 @@ function CompressPage({ path }: { path?: string } = {}) {
     } finally {
       if (activeCompression.current === controller) activeCompression.current = null
     }
-  }, [targetBytes])
+  }, [releaseResources, targetBytes])
 
   // Global drag handling — drop anywhere on the page, mobile taps trigger picker
   useEffect(() => {
@@ -310,7 +320,7 @@ function CompressPage({ path }: { path?: string } = {}) {
   }
 
   const reset = () => {
-    activeCompression.current?.abort()
+    releaseResources()
     setFile(null); setPreviewUrl(null); setResult(null); setStatus('idle'); setProgress('')
   }
 
