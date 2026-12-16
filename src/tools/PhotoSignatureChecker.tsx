@@ -48,32 +48,32 @@ function check(info: ImageInfo, rules: Rules) {
   return { status: issues.length ? 'Does not match' : 'Matches entered rules', issues }
 }
 
-function FileCheck({ label, onStatus }: { label: string; onStatus: (s: string) => void }) {
-  const [rules, setRules] = useState(defaults)
-  const [result, setResult] = useState<Result>({})
+type CheckFields = {
+  label: string
+  rules: Rules
+  setRules: (rules: Rules) => void
+  result: Result
+  setResult: (result: Result) => void
+}
+function FileCheck({ label, rules, setRules, result, setResult }: CheckFields) {
   const [busy, setBusy] = useState(false)
   const change = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
     event.currentTarget.value = ''
     if (!file) return
     setBusy(true)
-    onStatus('')
     setResult({})
     try {
       const info = await inspectImage(file)
       setResult({ info })
-      onStatus(check(info, rules).status)
     } catch (error) {
       setResult({ error: error instanceof Error ? error.message : 'Image could not be inspected.' })
-      onStatus('Unreadable file')
     } finally {
       setBusy(false)
     }
   }
   const update = (key: keyof Rules, value: string) => {
-    const next = { ...rules, [key]: value }
-    setRules(next)
-    if (result.info) onStatus(check(result.info, next).status)
+    setRules({ ...rules, [key]: value })
   }
   const verdict = result.info ? check(result.info, rules) : null
   const inputClass = 'w-full rounded-lg border border-slate-300 px-3 py-2'
@@ -86,10 +86,10 @@ function FileCheck({ label, onStatus }: { label: string; onStatus: (s: string) =
       {([['min', 'Minimum KB'], ['max', 'Maximum KB'], ['width', 'Exact width (px)'], ['height', 'Exact height (px)']] as const).map(([key, title]) =>
         <label key={key} className="min-w-0 text-sm font-medium">{title}
           <input className={inputClass} type="number" min={key === 'min' || key === 'max' ? 0 : 1} step={key === 'min' || key === 'max' ? 'any' : 1}
-            placeholder="Optional" disabled={busy} value={rules[key]} onChange={e => update(key, e.target.value)} />
+            placeholder="Optional" value={rules[key]} onChange={e => update(key, e.target.value)} />
         </label>)}
       <label className="col-span-2 text-sm font-medium">Required format
-        <select className={inputClass} disabled={busy} value={rules.format} onChange={e => update('format', e.target.value)}>
+        <select className={inputClass} value={rules.format} onChange={e => update('format', e.target.value)}>
           <option value="">Any supported format</option><option>JPEG</option><option>PNG</option><option>WebP</option>
         </select>
       </label>
@@ -104,16 +104,22 @@ function FileCheck({ label, onStatus }: { label: string; onStatus: (s: string) =
 }
 
 export default function PhotoSignatureChecker() {
-  const [photo, setPhoto] = useState('')
-  const [signature, setSignature] = useState('')
+  const [photoRules, setPhotoRules] = useState(defaults)
+  const [signatureRules, setSignatureRules] = useState(defaults)
+  const [photoResult, setPhotoResult] = useState<Result>({})
+  const [signatureResult, setSignatureResult] = useState<Result>({})
+  const status = (result: Result, rules: Rules) =>
+    result.info ? check(result.info, rules).status : result.error ? 'Unreadable file' : ''
+  const photo = status(photoResult, photoRules)
+  const signature = status(signatureResult, signatureRules)
   const failed = [photo, signature].some(s => s === 'Does not match' || s === 'Unreadable file')
   const pass = photo === 'Matches entered rules' && signature === 'Matches entered rules'
   return <><Header /><main className="mx-auto max-w-4xl px-4 py-10">
     <h1 className="text-3xl font-bold">Photo and signature checker</h1>
     <p className="mt-3 text-slate-600">Check two existing files before submitting an application. Copy the rules from your form. Files are checked in your browser and are not changed or uploaded.</p>
     <div className="mt-8 grid gap-6 md:grid-cols-2">
-      <FileCheck label="Photo" onStatus={setPhoto} />
-      <FileCheck label="Signature" onStatus={setSignature} />
+      <FileCheck label="Photo" rules={photoRules} setRules={setPhotoRules} result={photoResult} setResult={setPhotoResult} />
+      <FileCheck label="Signature" rules={signatureRules} setRules={setSignatureRules} result={signatureResult} setResult={setSignatureResult} />
     </div>
     <p role="status" className="mt-6 font-semibold">Overall: {failed ? 'One or more files do not pass.' : pass ? 'Both files match the rules you entered.' : 'Add both files and valid rules for each.'}</p>
     <p className="mt-3 text-sm text-slate-600">1 KB = 1,000 bytes. Pixel dimensions are what this browser decodes, including image orientation. This cannot verify identity, background, image quality, signature legibility, or whether a portal requires a live capture. Check the official instructions before submitting.</p>

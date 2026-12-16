@@ -46,8 +46,25 @@ try {
   const fields = await page.$$('input[type=number]')
   for (const field of [fields[1], fields[5]]) await field.type('10')
   await page.waitForFunction(() => document.body.innerText.includes('Both files match'))
+  // Let the browser use its actual decoder, but hold one decode until a
+  // regular user edit changes an otherwise valid rule in the same panel.
+  await page.evaluate(() => {
+    const decode = window.createImageBitmap.bind(window)
+    window.createImageBitmap = async (...args) => {
+      await new Promise(resolve => {
+        document.body.addEventListener('fixture-release-image-decode', resolve, { once: true })
+        document.body.dataset.decodePending = 'true'
+      })
+      return decode(...args)
+    }
+    document.body.addEventListener('fixture-release-image-decode', () => { window.createImageBitmap = decode }, { once: true })
+  })
+  await inputs[0].uploadFile(photo)
+  await page.waitForFunction(() => document.body.dataset.decodePending === 'true')
   await fields[2].type('81')
-  await page.waitForFunction(() => document.body.innerText.includes('Width does not match'))
+  await page.evaluate(() => document.body.dispatchEvent(new Event('fixture-release-image-decode')))
+  await page.waitForFunction(() => document.body.innerText.includes('Width does not match') && document.body.innerText.includes('One or more files do not pass.'))
+  assert.doesNotMatch(await page.$eval('main', el => el.innerText), /Both files match/)
   await fields[0].type('11')
   await page.waitForFunction(() => document.body.innerText.includes('Invalid rules'))
   await inputs[1].uploadFile(bad)
