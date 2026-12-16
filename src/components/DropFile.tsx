@@ -42,7 +42,11 @@ export function DropFile({
         role="button"
         tabIndex={0}
         onClick={() => inputRef.current?.click()}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return
+          e.preventDefault()
+          if (!e.repeat) inputRef.current?.click()
+        }}
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => {
@@ -75,7 +79,7 @@ export function DropFile({
           className="hidden"
         />
       </div>
-      {error && <div className="mt-3 text-sm text-red-600 text-center">{error}</div>}
+      {error && <div role="alert" className="mt-3 text-sm text-red-600 text-center">{error}</div>}
     </div>
   )
 }
