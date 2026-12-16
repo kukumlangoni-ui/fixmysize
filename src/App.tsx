@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
 import { CookieBanner, Footer, Header } from './components/Layout'
+import PhotoSignatureChecker from './tools/PhotoSignatureChecker'
 import SignatureTool from './tools/SignatureTool'
 import ResizeTool from './tools/ResizeTool'
 import PassportTool from './tools/PassportTool'
@@ -628,6 +629,7 @@ function CompressPage({ path }: { path?: string } = {}) {
 // matching prerendered HTML file, so this only has to pick the right UI.
 // ———————————————————————————————————————————————————————
 const TOOLS: Record<string, () => JSX.Element> = {
+  '/photo-and-signature-checker': () => <PhotoSignatureChecker />,
   '/signature-under-20kb': () => <SignatureTool />,
   '/resize-image': () => <ResizeTool />,
   '/resize-to-600x600': () => (

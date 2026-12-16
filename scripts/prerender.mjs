@@ -9,6 +9,7 @@ const { render } = await import(new URL('../dist-ssr/entry-server.js', import.me
 
 const routes = [
   ['index.html', '/'],
+  ['photo-and-signature-checker.html', '/photo-and-signature-checker'],
   ['compress-to-20kb.html', '/compress-to-20kb'],
   ['compress-to-48kb.html', '/compress-to-48kb'],
   ['compress-to-100kb.html', '/compress-to-100kb'],
