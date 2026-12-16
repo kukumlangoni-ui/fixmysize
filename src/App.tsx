@@ -359,6 +359,12 @@ function CompressPage({ path }: { path?: string } = {}) {
           Maximum output: <strong className="text-[#0F172A]">{route.sizeKB} KB</strong>
         </p>
 
+        <div className="sr-only" role="status" aria-atomic="true">
+          {status === 'compressing' && 'Compressing image.'}
+          {status === 'done' && result && `Image ready to download. File size: ${formatFileSize(result.blob.size)}.`}
+          {status === 'error' && progress}
+        </div>
+
         {/* Upload zone or result card */}
         <div className="mt-6 md:mt-8">
           {status === 'idle' && (
@@ -402,10 +408,10 @@ function CompressPage({ path }: { path?: string } = {}) {
 
           {status === 'compressing' && (
             <div className="p-8 md:p-10 text-center max-w-3xl mx-auto">
-              <div className="w-12 h-12 md:w-14 md:h-14 mx-auto rounded-full border-4 border-[#ed7120] border-t-transparent animate-spin" />
+              <div className="w-12 h-12 md:w-14 md:h-14 mx-auto rounded-full border-4 border-[#ed7120] border-t-transparent motion-safe:animate-spin" />
               <div className="mt-4 md:mt-5 text-base md:text-lg font-semibold">{progress}</div>
               <div className="mt-1 md:mt-2 text-xs md:text-sm text-gray-500">
-                Binary-searching JPEG quality — up to 15 iterations for precision
+                Adjusting image quality to fit your file size limit.
               </div>
               {previewUrl && (
                 <img src={previewUrl} alt="" className="mt-4 md:mt-6 mx-auto max-h-32 md:max-h-40 rounded-lg opacity-60" />
