@@ -1,0 +1,63 @@
+name: FixMySize build
+on:
+  pull_request:
+  push:
+    branches: [main, dot/fixmysize-build-ci]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Verify sitemap pages and 404 artifact
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit
+          root = pathlib.Path('dist')
+          xml = ET.parse(root / 'sitemap.xml')
+          urls = [tag.text for tag in xml.findall('./{*}url/{*}loc')]
+          assert len(urls) >= 22 and len(set(urls)) == len(urls), 'Missing or duplicate sitemap entries'
+          assert 'https://fixmysize.pages.dev/' in urls
+          class Metadata(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.canonical = []
+                  self.robots = []
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == 'link' and 'canonical' in (a.get('rel') or '').lower().split():
+                      self.canonical.append(a.get('href'))
+                  if tag == 'meta' and (a.get('name') or '').lower() == 'robots':
+                      self.robots.append((a.get('content') or '').lower())
+          for url in urls:
+              u = urlsplit(url)
+              assert (u.scheme, u.netloc, u.query, u.fragment) == ('https', 'fixmysize.pages.dev', '', ''), url
+              route = u.path.lstrip('/')
+              assert not route or re.fullmatch(r'[a-z0-9-]+', route), url
+              html = (root / (route + '.html' if route else 'index.html')).read_text()
+              meta = Metadata()
+              meta.feed(html)
+              assert meta.canonical == [url], (url, meta.canonical)
+              assert not any(re.search(r'\b(?:none|noindex)\b', x) for x in meta.robots), url
+              assert re.search(r'<h1(?:\s|>)', html, re.I), url
+          missing = Metadata()
+          missing.feed((root / '404.html').read_text())
+          assert any(re.search(r'\bnoindex\b', x) for x in missing.robots), '404 must be noindex'
+          redirects = (root / '_redirects').read_text().splitlines()
+          assert not any(line.split()[:1] in [['/*'], ['*']] for line in redirects), 'No catch-all rewrite'
+          print(f'{len(urls)} sitemap HTML files and 404 artifact verified')
+          PY
