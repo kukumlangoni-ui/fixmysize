@@ -189,6 +189,7 @@ export async function renderImage(source: Blob, c: ImageConstraints): Promise<En
     }
 
     if (!best) {
+      if (c.maxBytes === undefined) throw new Error('Could not find a usable image encoding.')
       const floor = await encodeCanvas(canvas, c.format, 0.35)
       throw new Error(
         `At ${width}x${height} the smallest ${c.format === 'image/webp' ? 'WebP' : 'JPEG'} this browser ` +
