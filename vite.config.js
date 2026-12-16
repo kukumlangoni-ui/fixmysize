@@ -14,6 +14,7 @@ export default defineConfig({
       // for crawlers to see the right snippet.
       input: {
         main: entry('index'),
+        'photo-and-signature-checker': entry('photo-and-signature-checker'),
         'compress-to-20kb': entry('compress-to-20kb'),
         'compress-to-48kb': entry('compress-to-48kb'),
         'compress-to-100kb': entry('compress-to-100kb'),
